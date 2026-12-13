@@ -1,0 +1,63 @@
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(168, 85, 247, 0.45);
+  }
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.screen--active > .glass-panel,
+.modal-backdrop:not(.hidden) > .modal-card {
+  animation: fadeInScale 0.22s ease-out;
+}
+
+.loading-emblem,
+.menu-emblem {
+  animation: floatSlow 3.5s ease-in-out infinite;
+}
+
+.title-glow {
+  text-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
+}
+
+.hud-pill--timer.is-warning {
+  border-color: rgba(239, 68, 68, 0.65);
+  animation: pulseGlow 0.9s ease-in-out infinite;
+}
+
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
