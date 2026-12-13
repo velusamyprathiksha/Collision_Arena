@@ -100,6 +100,7 @@ export class GameManager {
     this.score.reset(config.targets.length, config.id, config.requiredScore || 0);
 
     this.hud.updateLevelHeader(config);
+    this.hud.updateMuteIcon(this.audio.muted);
     this.hud.updateStats({
       score: 0,
       timeRemaining: this.levels.timeRemaining,

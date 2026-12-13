@@ -263,7 +263,11 @@ export class CanvasRenderer {
       ctx.shadowBlur = 10;
 
       ctx.beginPath();
-      ctx.roundRect(obs.x, obs.y, obs.width, obs.height, 6);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(obs.x, obs.y, obs.width, obs.height, 6);
+      } else {
+        ctx.rect(obs.x, obs.y, obs.width, obs.height);
+      }
       ctx.fill();
       ctx.stroke();
 
@@ -314,6 +318,16 @@ export class CanvasRenderer {
       ctx.lineWidth = target.completed ? 3 : 2;
       ctx.stroke();
 
+      // Docking progress ring while settling inside matching zone
+      if (!target.completed && target.dockTimer > 0) {
+        const progress = Math.min(1, target.dockTimer / 0.16);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.stroke();
+      }
+
       // Target ID badge
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#030712';
@@ -321,6 +335,12 @@ export class CanvasRenderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(target.completed ? 'OK' : `T${target.id}`, target.x, target.y + 0.5);
+
+      if (target.inWrongZone && !target.completed) {
+        ctx.fillStyle = '#f87171';
+        ctx.font = '700 10px "Cascadia Code", Consolas, monospace';
+        ctx.fillText('WRONG ZONE', target.x, target.y - target.radius - 10);
+      }
 
       // Reset transient flag for next physics evaluation
       target.inWrongZone = false;
