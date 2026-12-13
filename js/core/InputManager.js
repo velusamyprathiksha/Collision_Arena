@@ -87,25 +87,54 @@ export class InputManager {
 
   _bindTouchControls() {
     if (typeof document === 'undefined') return;
-    const buttons = document.querySelectorAll('.dpad-btn[data-dir]');
-    buttons.forEach((btn) => {
-      const dir = btn.dataset.dir;
-      const press = (e) => {
+    const gameplayScreen = document.getElementById('screen-gameplay');
+    gameplayScreen?.addEventListener('touchmove', (e) => {
+      if (this.gameplayActive) {
         e.preventDefault();
-        this.touchDirections.add(dir);
-        btn.classList.add('is-pressed');
-      };
-      const release = (e) => {
+      }
+    }, { passive: false });
+
+    const dpad = document.querySelector('.dpad');
+    const buttons = Array.from(document.querySelectorAll('.dpad-btn[data-dir]'));
+
+    const updateFromPoint = (clientX, clientY) => {
+      const target = document.elementFromPoint(clientX, clientY);
+      const activeBtn = target?.closest?.('.dpad-btn[data-dir]');
+      this.touchDirections.clear();
+      buttons.forEach((b) => b.classList.remove('is-pressed'));
+      if (activeBtn) {
+        this.touchDirections.add(activeBtn.dataset.dir);
+        activeBtn.classList.add('is-pressed');
+      }
+    };
+
+    if (dpad) {
+      let dragging = false;
+      dpad.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest('.dpad-btn[data-dir]')) return;
         e.preventDefault();
-        this.touchDirections.delete(dir);
-        btn.classList.remove('is-pressed');
+        dragging = true;
+        dpad.setPointerCapture?.(e.pointerId);
+        updateFromPoint(e.clientX, e.clientY);
+      });
+
+      dpad.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        updateFromPoint(e.clientX, e.clientY);
+      });
+
+      const stopDrag = (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        dragging = false;
+        this.touchDirections.clear();
+        buttons.forEach((b) => b.classList.remove('is-pressed'));
       };
 
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
-    });
+      dpad.addEventListener('pointerup', stopDrag);
+      dpad.addEventListener('pointercancel', stopDrag);
+    }
   }
 
   /**
