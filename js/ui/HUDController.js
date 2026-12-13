@@ -72,6 +72,8 @@ export class HUDController {
     if (this.elMuteBtn) {
       this.elMuteBtn.innerHTML = isMuted ? '&#128263;' : '&#128266;';
       this.elMuteBtn.setAttribute('aria-pressed', String(isMuted));
+      this.elMuteBtn.setAttribute('aria-label', isMuted ? 'Unmute Sound' : 'Mute Sound');
+      this.elMuteBtn.setAttribute('title', isMuted ? 'Unmute Sound' : 'Mute Sound');
     }
   }
 

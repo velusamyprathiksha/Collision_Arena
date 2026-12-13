@@ -174,6 +174,20 @@ export class CanvasRenderer {
     ctx.shadowColor = 'rgba(0, 240, 255, 0.6)';
     ctx.shadowBlur = 14;
     ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
+
+    // Subtle corner accent nodes
+    ctx.fillStyle = '#00f0ff';
+    const corners = [
+      [bounds.x, bounds.y],
+      [bounds.x + bounds.width, bounds.y],
+      [bounds.x, bounds.y + bounds.height],
+      [bounds.x + bounds.width, bounds.y + bounds.height]
+    ];
+    for (const [cx, cy] of corners) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
