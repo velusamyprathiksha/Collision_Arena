@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Collision Arena (G0414) - A tactical 2D HTML5 Canvas physics puzzle game built with Vanilla JavaScript.">
+  <title>Collision Arena (G0414) — 2D Physics Puzzle</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/menu.css">
+  <link rel="stylesheet" href="./css/gameplay.css">
+  <link rel="stylesheet" href="./css/animations.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body class="theme-arcade">
+  <div id="app" class="app-shell">
+
+    <!-- 1. LOADING SCREEN -->
+    <section id="screen-loading" class="screen screen--active" aria-label="Loading Screen">
+      <div class="loading-card glass-panel">
+        <img src="./assets/images/arena-emblem.svg" alt="Collision Arena Emblem" class="loading-emblem">
+        <span class="badge badge--cyan">GAME ID: G0414</span>
+        <h1 class="brand-title">COLLISION ARENA</h1>
+        <p class="brand-subtitle">Initializing Physics Engine &amp; Arena Systems</p>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="loading-bar-fill" class="progress-fill"></div>
+        </div>
+        <p id="loading-status" class="loading-status">Calibrating collision solver...</p>
+      </div>
+    </section>
+
+    <!-- 2. MAIN MENU SCREEN -->
+    <section id="screen-main-menu" class="screen" aria-label="Main Menu">
+      <div class="menu-container glass-panel">
+        <header class="menu-header">
+          <img src="./assets/images/arena-emblem.svg" alt="Collision Arena" class="menu-emblem">
+          <div class="menu-title-group">
+            <div class="badge-row">
+              <span class="badge badge--cyan">G0414</span>
+              <span class="badge badge--purple">PHYSICS PUZZLE</span>
+            </div>
+            <h1 class="brand-title">COLLISION ARENA</h1>
+            <p class="brand-subtitle">Master momentum, angles, and precision impacts.</p>
+          </div>
+        </header>
+
+        <div class="menu-stats-bar">
+          <div class="stat-chip">
+            <span class="stat-label">CAMPAIGN BEST</span>
+            <strong id="menu-total-highscore" class="stat-value">0</strong>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">ARENAS CLEARED</span>
+            <strong id="menu-levels-cleared" class="stat-value">0 / 4</strong>
+          </div>
+        </div>
+
+        <nav class="menu-nav" aria-label="Primary Menu">
+          <button id="btn-play" class="btn btn--primary btn--lg" type="button">
+            <span class="btn-icon">&#9654;</span>
+            <span>Play</span>
+          </button>
+          <button id="btn-select-level" class="btn btn--secondary" type="button">
+            <span class="btn-icon">&#9638;</span>
+            <span>Select Level</span>
+          </button>
+          <button id="btn-instructions" class="btn btn--secondary" type="button">
+            <span class="btn-icon">&#9432;</span>
+            <span>Instructions</span>
+          </button>
+          <div class="menu-row-split">
+            <button id="btn-settings" class="btn btn--ghost" type="button">
+              <span class="btn-icon">&#9881;</span>
+              <span>Settings</span>
+            </button>
+            <button id="btn-sound-toggle" class="btn btn--ghost" type="button" aria-pressed="true">
+              <span class="btn-icon">&#128266;</span>
+              <span id="btn-sound-label">Sound: ON</span>
+            </button>
+          </div>
+        </nav>
+
+        <footer class="menu-footer">
+          <span>Controls: WASD / Arrow Keys &bull; R Restart &bull; ESC Pause</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 3. LEVEL SELECTION SCREEN -->
+    <section id="screen-level-select" class="screen" aria-label="Level Selection">
+      <div class="panel-wide glass-panel">
+        <header class="panel-header">
+          <div>
+            <span class="badge badge--cyan">CAMPAIGN</span>
+            <h2 class="panel-title">Select Arena</h2>
+          </div>
+          <button id="btn-level-back" class="btn btn--ghost" type="button">&larr; Back</button>
+        </header>
+        <div id="level-cards-grid" class="level-grid">
+          <!-- Populated dynamically by MenuController -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. INSTRUCTIONS SCREEN -->
+    <section id="screen-instructions" class="screen" aria-label="Instructions">
+      <div class="panel-wide glass-panel">
+        <header class="panel-header">
+          <div>
+            <span class="badge badge--purple">FIELD MANUAL</span>
+            <h2 class="panel-title">How to Play</h2>
+          </div>
+          <button id="btn-instructions-back" class="btn btn--ghost" type="button">&larr; Back</button>
+        </header>
+
+        <div class="instructions-grid">
+          <article class="info-card">
+            <h3>Core Objective</h3>
+            <p>Pilot the Cyan Striker inside the closed arena and collide with numbered Targets (<strong>T1, T2...</strong>) to guide each target into its matching glowing Scoring Zone (<strong>Z1, Z2...</strong>) before the timer runs out.</p>
+          </article>
+
+          <article class="info-card">
+            <h3>Physics &amp; Accuracy</h3>
+            <p>Momentum transfers based on impact angle, speed, and mass. Friction smoothly slows sliding orbs. To lock a target in its zone, bring it inside the matching zone at a controlled speed—high-speed shots will overshoot!</p>
+          </article>
+
+          <article class="info-card">
+            <h3>Controls</h3>
+            <ul class="key-list">
+              <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Arrows</kbd> — Accelerate Striker</li>
+              <li><kbd>R</kbd> — Quick Restart Current Level</li>
+              <li><kbd>ESC</kbd> — Pause / Resume Game</li>
+              <li><strong>Touch Devices</strong> — Use the on-screen directional pad</li>
+            </ul>
+          </article>
+
+          <article class="info-card">
+            <h3>Scoring System</h3>
+            <ul class="key-list">
+              <li><strong>Target Lock:</strong> +250 pts (once per target)</li>
+              <li><strong>Accuracy Bonus:</strong> Up to +150 pts for center alignment</li>
+              <li><strong>Clear Bonus:</strong> +500 &times; Level Number</li>
+              <li><strong>Time Bonus:</strong> +15 pts per remaining second</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen" aria-label="Settings">
+      <div class="panel-medium glass-panel">
+        <header class="panel-header">
+          <div>
+            <span class="badge badge--cyan">SYSTEM</span>
+            <h2 class="panel-title">Settings</h2>
+          </div>
+          <button id="btn-settings-back" class="btn btn--ghost" type="button">&larr; Back</button>
+        </header>
+
+        <div class="settings-list">
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="setting-master-volume">Master Volume</label>
+              <span id="setting-master-volume-val" class="setting-sub">80%</span>
+            </div>
+            <input id="setting-master-volume" type="range" min="0" max="100" value="80">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="setting-sfx">Sound Effects (Collisions &amp; Scoring)</label>
+              <span class="setting-sub">Synthesized Web Audio impacts</span>
+            </div>
+            <label class="switch">
+              <input id="setting-sfx" type="checkbox" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="setting-music">Background Synth Music</label>
+              <span class="setting-sub">Ambient electronic pulse</span>
+            </div>
+            <label class="switch">
+              <input id="setting-music" type="checkbox" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="setting-reduced-motion">Reduced Motion</label>
+              <span class="setting-sub">Minimize screen shake &amp; particle bursts</span>
+            </div>
+            <label class="switch">
+              <input id="setting-reduced-motion" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item setting-item--danger">
+            <div class="setting-info">
+              <span>Reset Campaign Progress</span>
+              <span class="setting-sub">Clears unlocked levels and high scores</span>
+            </div>
+            <button id="btn-reset-progress" class="btn btn--danger btn--sm" type="button">Reset Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. GAMEPLAY SCREEN -->
+    <section id="screen-gameplay" class="screen screen--gameplay" aria-label="Gameplay Arena">
+      <header id="gameplay-hud" class="hud-bar">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <span class="hud-label">LEVEL</span>
+            <strong id="hud-level" class="hud-val">1 — Training Arena</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">SCORE</span>
+            <strong id="hud-score" class="hud-val hud-val--cyan">0</strong>
+            <span id="hud-required-score" class="hud-req hidden"></span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-group--center">
+          <div class="hud-pill hud-pill--timer">
+            <span class="hud-label">TIME</span>
+            <strong id="hud-timer" class="hud-val">03:00</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">DONE</span>
+            <strong id="hud-completed" class="hud-val hud-val--green">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">LEFT</span>
+            <strong id="hud-remaining" class="hud-val hud-val--purple">2</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-group--actions">
+          <button id="hud-mute" class="btn btn--icon" type="button" title="Toggle Sound" aria-label="Toggle Sound">&#128266;</button>
+          <button id="hud-restart" class="btn btn--icon" type="button" title="Restart Level (R)" aria-label="Restart Level">&#8635;</button>
+          <button id="hud-pause" class="btn btn--icon btn--accent" type="button" title="Pause (ESC)" aria-label="Pause Game">&#10074;&#10074;</button>
+        </div>
+      </header>
+
+      <!-- Level 1 Interactive Tutorial Banner -->
+      <div id="tutorial-banner" class="tutorial-banner hidden" role="status">
+        <span class="tutorial-tag">TRAINING STEP</span>
+        <span id="tutorial-text">Use WASD or Arrow Keys to pilot your cyan striker!</span>
+      </div>
+
+      <!-- Canvas Stage -->
+      <main id="arena-container" class="arena-container">
+        <canvas id="game-canvas" width="960" height="600" aria-label="Collision Arena Game Board"></canvas>
+        <div id="game-toast" class="game-toast hidden" aria-live="polite"></div>
+      </main>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+        <div class="dpad" role="group" aria-label="Directional Pad">
+          <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">&#9650;</button>
+          <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">&#9664;</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">&#9654;</button>
+          <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">&#9660;</button>
+        </div>
+        <div class="touch-actions">
+          <button id="touch-restart" class="btn btn--secondary btn--sm" type="button">Restart</button>
+          <button id="touch-pause" class="btn btn--primary btn--sm" type="button">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PAUSE MENU MODAL -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card glass-panel">
+        <span class="badge badge--purple">PAUSED</span>
+        <h2 id="pause-title" class="modal-title">Arena Paused</h2>
+        <p id="pause-level-subtitle" class="modal-subtitle">Level 1 — Training Arena</p>
+        <div class="modal-actions-vertical">
+          <button id="btn-pause-resume" class="btn btn--primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn btn--secondary" type="button">Restart Level</button>
+          <button id="btn-pause-settings" class="btn btn--ghost" type="button">Settings</button>
+          <button id="btn-pause-menu" class="btn btn--ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. LEVEL COMPLETION MODAL -->
+    <div id="modal-level-complete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+      <div class="modal-card glass-panel">
+        <span class="badge badge--cyan">ARENA CLEARED</span>
+        <h2 id="complete-title" class="modal-title">Level Complete!</h2>
+        <p id="complete-subtitle" class="modal-subtitle"></p>
+        <div id="complete-highscore-badge" class="highscore-banner hidden">NEW HIGH SCORE!</div>
+
+        <div class="score-breakdown">
+          <div class="breakdown-row"><span>Target Placements</span><strong id="score-targets">0</strong></div>
+          <div class="breakdown-row"><span>Accuracy Bonus</span><strong id="score-accuracy">0</strong></div>
+          <div class="breakdown-row"><span>Completion Bonus</span><strong id="score-completion">0</strong></div>
+          <div class="breakdown-row"><span>Time Bonus</span><strong id="score-timer">0</strong></div>
+          <div class="breakdown-row breakdown-row--total"><span>Total Score</span><strong id="score-total">0</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-complete-next" class="btn btn--primary" type="button">Next Level &rarr;</button>
+          <button id="btn-complete-replay" class="btn btn--secondary" type="button">Replay</button>
+          <button id="btn-complete-menu" class="btn btn--ghost" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. FINAL VICTORY MODAL -->
+    <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="modal-card glass-panel">
+        <span class="badge badge--purple">CHAMPION OF G0414</span>
+        <h2 id="victory-title" class="modal-title title-glow">Ultimate Victory!</h2>
+        <p class="modal-subtitle">You conquered all four Collision Arenas and mastered precision physics!</p>
+
+        <div class="score-breakdown">
+          <div class="breakdown-row"><span>Final Arena Score</span><strong id="victory-level-score">0</strong></div>
+          <div class="breakdown-row"><span>Campaign High Score</span><strong id="victory-campaign-score">0</strong></div>
+          <div class="breakdown-row breakdown-row--total"><span>Arenas Mastered</span><strong>4 / 4</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-victory-replay" class="btn btn--primary" type="button">Play Again</button>
+          <button id="btn-victory-levels" class="btn btn--secondary" type="button">Select Level</button>
+          <button id="btn-victory-menu" class="btn btn--ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. GAME OVER MODAL -->
+    <div id="modal-game-over" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="modal-card glass-panel">
+        <span class="badge badge--danger">ARENA FAILED</span>
+        <h2 id="gameover-title" class="modal-title">Game Over</h2>
+        <p id="gameover-reason" class="modal-subtitle">Time expired before all targets were secured.</p>
+
+        <div class="score-breakdown">
+          <div class="breakdown-row"><span>Targets Secured</span><strong id="gameover-targets">0 / 0</strong></div>
+          <div class="breakdown-row breakdown-row--total"><span>Score Reached</span><strong id="gameover-score">0</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-gameover-retry" class="btn btn--primary" type="button">Retry Level</button>
+          <button id="btn-gameover-levels" class="btn btn--secondary" type="button">Select Level</button>
+          <button id="btn-gameover-menu" class="btn btn--ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-card modal-card--sm glass-panel">
+        <h3 id="confirm-title" class="modal-title">Confirm Action</h3>
+        <p id="confirm-message" class="modal-subtitle">Are you sure?</p>
+        <div class="modal-actions">
+          <button id="btn-confirm-yes" class="btn btn--danger" type="button">Confirm</button>
+          <button id="btn-confirm-no" class="btn btn--ghost" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
