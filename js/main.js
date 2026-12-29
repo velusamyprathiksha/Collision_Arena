@@ -1,9 +1,9 @@
 import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from './core/config.js';
 import { GameLoop } from './core/gameLoop.js';
-import { getLevelById, getNextLevel } from './core/levels.js';
+import { getLevelById, getNextLevel, markLevelCompleted } from './core/levels.js';
 import { ScoringSystem } from './core/scoring.js';
 import { saveSettings } from './core/settings.js';
-import { createInitialState } from './core/state.js';
+import { createInitialState, isLevelComplete } from './core/state.js';
 import { Arena } from './engine/arena.js';
 import { PhysicsWorld, stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
@@ -334,9 +334,10 @@ function initApp() {
         }
       }
 
-      if (goalResult.allLocked) {
+      if (goalResult.allLocked || isLevelComplete(state)) {
         state.roundComplete = true;
         state.status = GAME_STATUS.COMPLETED;
+        markLevelCompleted(state.selectedLevelId);
 
         const bonus = scoring.awardSectorBonus(
           state.selectedLevelId,
@@ -468,6 +469,7 @@ function initApp() {
   const hud = new HUD({
     onToggle: toggleSimulation,
     onReset: resetSimulation,
+    onNextLevel: goToNextLevel,
     onMenu: openMenu,
   });
 

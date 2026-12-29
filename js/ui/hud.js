@@ -29,12 +29,14 @@ export class HUD {
    * @param {{
    *   onToggle: () => void,
    *   onReset: () => void,
+   *   onNextLevel: () => void,
    *   onMenu: () => void,
    * }} actions
    */
-  constructor({ onToggle, onReset, onMenu }) {
+  constructor({ onToggle, onReset, onNextLevel, onMenu }) {
     this.hudBar = document.getElementById('hud-bar');
     this.statusBadge = document.getElementById('status-badge');
+    this.btnNextLevel = document.getElementById('btn-next-level');
     this.btnToggle = document.getElementById('btn-toggle');
     this.btnReset = document.getElementById('btn-reset');
     this.btnMenu = document.getElementById('btn-menu');
@@ -52,10 +54,12 @@ export class HUD {
 
     this._onToggle = onToggle;
     this._onReset = onReset;
+    this._onNextLevel = onNextLevel;
     this._onMenu = onMenu;
   }
 
   init() {
+    this.btnNextLevel?.addEventListener('click', this._onNextLevel);
     this.btnToggle?.addEventListener('click', this._onToggle);
     this.btnReset?.addEventListener('click', this._onReset);
     this.btnMenu?.addEventListener('click', this._onMenu);
@@ -78,6 +82,10 @@ export class HUD {
     if (this.statusBadge) {
       this.statusBadge.dataset.state = state.status;
       this.statusBadge.textContent = STATUS_LABELS[state.status] ?? state.status;
+    }
+
+    if (this.btnNextLevel) {
+      this.btnNextLevel.hidden = state.status !== GAME_STATUS.COMPLETED;
     }
 
     if (this.btnToggle) {
@@ -153,6 +161,7 @@ export class HUD {
   }
 
   destroy() {
+    this.btnNextLevel?.removeEventListener('click', this._onNextLevel);
     this.btnToggle?.removeEventListener('click', this._onToggle);
     this.btnReset?.removeEventListener('click', this._onReset);
     this.btnMenu?.removeEventListener('click', this._onMenu);

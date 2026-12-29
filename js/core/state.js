@@ -59,3 +59,13 @@ export function createInitialState(overrides = {}) {
     fps: 0,
   };
 }
+
+/**
+ * Detects whether all goal zones in the current level have been locked.
+ * @param {ReturnType<typeof createInitialState>} state
+ * @returns {boolean}
+ */
+export function isLevelComplete(state) {
+  const total = state.goalZones?.length ?? 0;
+  return total > 0 && state.goalsPlaced >= total;
+}

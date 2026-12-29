@@ -208,7 +208,15 @@ export function updateGoalZones(zones, targets, dt) {
       claimedTargets.add(matched.id);
       zone.occupied = true;
       zone.occupantId = matched.id;
-      zone.charge = Math.min(1, zone.charge + dt * 3.0);
+
+      // Gentle magnetic dock assist so fast-pushed targets settle cleanly into the zone.
+      const toCenterX = zone.x - matched.x;
+      const toCenterY = zone.y - matched.y;
+      const dockDamp = Math.exp(-5.0 * dt);
+      matched.vx = matched.vx * dockDamp + toCenterX * 3.8 * dt;
+      matched.vy = matched.vy * dockDamp + toCenterY * 3.8 * dt;
+
+      zone.charge = Math.min(1, zone.charge + dt * 4.0);
       matched.inGoal = zone.charge > 0.25;
 
       // Mark locked once charge reaches full.

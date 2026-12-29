@@ -1,5 +1,5 @@
 import { GAME_STATUS } from '../core/config.js';
-import { getLevelById } from '../core/levels.js';
+import { getLevelById, getLevelNumber, getNextLevel } from '../core/levels.js';
 import { formatTime } from './hud.js';
 
 /**
@@ -77,10 +77,17 @@ export class StateOverlay {
         { label: 'Menu', onClick: this._onMenu },
       ]);
     } else if (state.status === GAME_STATUS.COMPLETED) {
-      if (this.badge) this.badge.textContent = 'Completed';
+      const levelNumber = getLevelNumber(state.selectedLevelId);
+      const nextLevel = getNextLevel(state.selectedLevelId);
+      const isFinalLevel = nextLevel.id === 'vector-drift';
+
+      if (this.badge) this.badge.textContent = `Level ${levelNumber} Complete`;
       if (this.title) this.title.textContent = 'Sector Secured';
       if (this.subtitle) {
-        this.subtitle.textContent = `All ${totalZones} targets locked in ${level.code} · ${level.name}`;
+        this.subtitle.textContent =
+          totalZones === 1
+            ? `Target locked in ${level.code} · ${level.name}`
+            : `All ${totalZones} targets locked in ${level.code} · ${level.name}`;
       }
       this._renderStats([
         { label: 'Final Score', value: String(state.score), tone: 'success' },
@@ -89,7 +96,13 @@ export class StateOverlay {
         { label: 'Best', value: String(state.bestScore) },
       ]);
       this._renderActions([
-        { label: 'Next Level', primary: true, onClick: this._onNextLevel },
+        {
+          label: isFinalLevel
+            ? `Next Level → ${nextLevel.code}`
+            : `Next Level → ${nextLevel.code}`,
+          primary: true,
+          onClick: this._onNextLevel,
+        },
         { label: 'Replay', onClick: this._onRestart },
         { label: 'Menu', onClick: this._onMenu },
       ]);

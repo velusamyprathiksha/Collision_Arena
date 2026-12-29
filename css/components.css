@@ -50,6 +50,10 @@
     border-color var(--transition-fast), transform var(--transition-fast);
 }
 
+.btn[hidden] {
+  display: none;
+}
+
 .btn:active {
   transform: translateY(1px);
 }

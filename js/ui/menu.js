@@ -1,4 +1,4 @@
-import { getLevelById, LEVELS } from '../core/levels.js';
+import { getLevelById, LEVELS, loadCompletedLevels } from '../core/levels.js';
 import { DEFAULT_SETTINGS } from '../core/settings.js';
 
 /**
@@ -167,11 +167,19 @@ export class Menu {
       this.footerDifficultyEl.textContent = `Mode: ${mode}`;
     }
 
+    const completedLevels = loadCompletedLevels();
     const cards = this.levelGrid?.querySelectorAll('.level-card') ?? [];
     for (const card of cards) {
-      const isSelected = card.getAttribute('data-level-id') === selectedLevelId;
+      const levelId = card.getAttribute('data-level-id');
+      const isSelected = levelId === selectedLevelId;
+      const isCleared = Boolean(levelId && completedLevels.has(levelId));
       card.classList.toggle('is-selected', isSelected);
+      card.classList.toggle('is-cleared', isCleared);
       card.setAttribute('aria-checked', String(isSelected));
+      const clearedTag = card.querySelector('.level-cleared-tag');
+      if (clearedTag instanceof HTMLElement) {
+        clearedTag.hidden = !isCleared;
+      }
     }
 
     if (this.settingSound) this.settingSound.checked = settings.soundEnabled;
@@ -206,13 +214,16 @@ export class Menu {
       button.innerHTML = `
         <div class="level-card-top">
           <span class="level-code">${level.code}</span>
-          <span class="level-badge">${level.difficulty}</span>
+          <div class="level-badges">
+            <span class="level-cleared-tag" hidden>&#10003; Cleared</span>
+            <span class="level-badge">${level.difficulty}</span>
+          </div>
         </div>
         <span class="level-name">${level.name}</span>
         <span class="level-desc">${level.description}</span>
         <div class="level-stats">
           <span>Speed <strong>${level.speedFactor.toFixed(2)}x</strong></span>
-          <span>Density <strong>${level.density}</strong></span>
+          <span>${level.density}</span>
         </div>
       `;
 

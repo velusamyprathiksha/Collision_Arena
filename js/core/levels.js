@@ -58,6 +58,8 @@ export function getLevelById(levelId) {
   return LEVELS.find((level) => level.id === levelId) ?? LEVELS[0];
 }
 
+const PROGRESS_STORAGE_KEY = 'collision-arena:progress:v1';
+
 /**
  * Returns the next level definition in sequence (wrapping to the first level).
  * @param {string} levelId
@@ -66,4 +68,43 @@ export function getNextLevel(levelId) {
   const index = LEVELS.findIndex((level) => level.id === levelId);
   if (index === -1) return LEVELS[0];
   return LEVELS[(index + 1) % LEVELS.length];
+}
+
+/**
+ * Returns the 1-based level number (e.g., 1 for SEC-01).
+ * @param {string} levelId
+ */
+export function getLevelNumber(levelId) {
+  const index = LEVELS.findIndex((level) => level.id === levelId);
+  return index === -1 ? 1 : index + 1;
+}
+
+/**
+ * Loads completed level IDs from localStorage.
+ * @returns {Set<string>}
+ */
+export function loadCompletedLevels() {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Marks a level ID as completed and persists to localStorage.
+ * @param {string} levelId
+ */
+export function markLevelCompleted(levelId) {
+  const completed = loadCompletedLevels();
+  completed.add(levelId);
+  try {
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify([...completed]));
+  } catch {
+    // Ignore storage errors (private browsing, quota limits, etc.).
+  }
+  return completed;
 }
