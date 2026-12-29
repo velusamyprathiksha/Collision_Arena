@@ -2,10 +2,18 @@
  * Centralized configuration constants for Collision Arena.
  */
 export const ARENA_CONFIG = Object.freeze({
-  gridSize: 40,
-  backgroundColor: '#0b1220',
+  padding: 28,
+  minPadding: 14,
+  gridSize: 32,
+  majorGridStep: 4,
+  cornerSize: 22,
+  wallFlashDecay: 3.2,
+  backgroundColor: '#060b16',
+  floorColorInner: '#101d35',
+  floorColorOuter: '#0a1222',
   gridColor: 'rgba(148, 163, 184, 0.08)',
-  borderColor: 'rgba(56, 189, 248, 0.35)',
+  majorGridColor: 'rgba(148, 163, 184, 0.16)',
+  borderColor: 'rgba(56, 189, 248, 0.55)',
   maxDevicePixelRatio: 2,
 });
 

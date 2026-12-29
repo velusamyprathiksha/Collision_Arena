@@ -8,16 +8,19 @@ import { dot, length, sub } from '../utils/vector.js';
  * @param {Array<import('../entities/entity.js').Entity>} entities
  * @param {{ left: number, top: number, right: number, bottom: number }} bounds
  * @param {number} dt
+ * @param {{
+ *   onWallHit?: (side: 'left' | 'right' | 'top' | 'bottom', x: number, y: number) => void,
+ * }=} options
  * @returns {number}
  */
-export function stepPhysics(entities, bounds, dt) {
+export function stepPhysics(entities, bounds, dt, options = {}) {
   let collisions = 0;
 
   for (const entity of entities) {
     entity.x += entity.vx * dt;
     entity.y += entity.vy * dt;
 
-    collisions += resolveWallCollision(entity, bounds);
+    collisions += resolveWallCollision(entity, bounds, options.onWallHit);
   }
 
   for (let i = 0; i < entities.length; i += 1) {
@@ -34,9 +37,10 @@ export function stepPhysics(entities, bounds, dt) {
 /**
  * @param {import('../entities/entity.js').Entity} entity
  * @param {{ left: number, top: number, right: number, bottom: number }} bounds
+ * @param {((side: 'left' | 'right' | 'top' | 'bottom', x: number, y: number) => void)=} onWallHit
  * @returns {number}
  */
-function resolveWallCollision(entity, bounds) {
+function resolveWallCollision(entity, bounds, onWallHit) {
   const e = PHYSICS_CONFIG.restitution;
   let hits = 0;
 
@@ -44,20 +48,24 @@ function resolveWallCollision(entity, bounds) {
     entity.x = bounds.left + entity.radius;
     entity.vx = Math.abs(entity.vx) * e;
     hits += 1;
+    onWallHit?.('left', bounds.left, entity.y);
   } else if (entity.x + entity.radius > bounds.right) {
     entity.x = bounds.right - entity.radius;
     entity.vx = -Math.abs(entity.vx) * e;
     hits += 1;
+    onWallHit?.('right', bounds.right, entity.y);
   }
 
   if (entity.y - entity.radius < bounds.top) {
     entity.y = bounds.top + entity.radius;
     entity.vy = Math.abs(entity.vy) * e;
     hits += 1;
+    onWallHit?.('top', entity.x, bounds.top);
   } else if (entity.y + entity.radius > bounds.bottom) {
     entity.y = bounds.bottom - entity.radius;
     entity.vy = -Math.abs(entity.vy) * e;
     hits += 1;
+    onWallHit?.('bottom', entity.x, bounds.bottom);
   }
 
   return hits;

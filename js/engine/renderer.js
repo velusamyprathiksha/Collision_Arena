@@ -2,7 +2,22 @@ import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from '../core/config.js';
 import { getLevelById } from '../core/levels.js';
 
 /**
- * Renders the arena background, grid, ambient menu visuals, entities, and overlays.
+ * Converts a 6-digit hex color to an rgba() string.
+ * @param {string} hex
+ * @param {number} alpha
+ */
+function hexToRgba(hex, alpha) {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(56, 189, 248, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Renders the multi-layered 2D Collision Arena, boundaries, dual-scale grid,
+ * ambient menu nodes, entities, and compact state overlays.
  */
 export class Renderer {
   /**
@@ -17,79 +32,429 @@ export class Renderer {
 
   /**
    * @param {ReturnType<import('../core/state.js').createInitialState>} state
-   * @param {Array<{ x: number, y: number, radius: number, color: string }>=} ambientNodes
+   * @param {{
+   *   ambientNodes?: Array<{ x: number, y: number, radius: number, color: string }>,
+   *   time?: number,
+   *   wallFlashes?: { top: number, right: number, bottom: number, left: number },
+   * }=} extras
    */
-  render(state, ambientNodes = []) {
+  render(state, extras = {}) {
     const ctx = this.ctx;
     if (!ctx) return;
 
     const { width, height, dpr } = this.arena;
     const showGrid = state.settings?.showGrid ?? true;
     const reducedEffects = state.settings?.reducedEffects ?? false;
+    const level = getLevelById(state.selectedLevelId);
+    const ambientNodes = extras.ambientNodes ?? [];
+    const time = extras.time ?? 0;
+    const wallFlashes = extras.wallFlashes ?? {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    };
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    this._drawBackground(ctx, width, height);
-    if (showGrid) {
-      this._drawGrid(ctx, width, height, state.screen === APP_SCREEN.ARENA);
-    } else if (state.screen === APP_SCREEN.ARENA) {
-      this._drawBorder(ctx, width, height);
-    }
-
+    // Full-screen menu backdrop mode
     if (state.screen === APP_SCREEN.MENU) {
-      this._drawAmbientNodes(ctx, ambientNodes, reducedEffects);
+      this._drawOuterBackdrop(ctx, width, height, level.accent);
+      if (showGrid) {
+        this._drawGrid(
+          ctx,
+          { left: 0, top: 0, right: width, bottom: height, width, height, centerX: width / 2, centerY: height / 2 },
+          level.accent,
+          false
+        );
+      }
+      this._drawAmbientNodes(ctx, ambientNodes, level.accent, reducedEffects);
       ctx.restore();
       return;
     }
 
-    this._drawEntities(ctx, state.entities);
+    // Active Arena Mode
+    const bounds = this.arena.getBounds();
+
+    this._drawOuterBackdrop(ctx, width, height, level.accent);
+    this._drawArenaFloor(ctx, bounds, level.accent);
+
+    if (showGrid) {
+      this._drawGrid(ctx, bounds, level.accent, true);
+    }
+
+    this._drawFloorMarkings(ctx, bounds, level.accent, time, reducedEffects);
+    this._drawBoundaries(ctx, bounds, level.accent, wallFlashes, reducedEffects);
+    this._drawOuterTelemetry(ctx, bounds, level);
+
+    this._drawEntities(ctx, state.entities, reducedEffects);
 
     if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
-      this._drawOverlay(ctx, width, height, state);
+      this._drawOverlay(ctx, bounds, state, level);
     }
 
     ctx.restore();
   }
 
-  _drawBackground(ctx, width, height) {
-    ctx.fillStyle = ARENA_CONFIG.backgroundColor;
+  _drawOuterBackdrop(ctx, width, height, accent) {
+    const grad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.12,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    grad.addColorStop(0, '#0d172a');
+    grad.addColorStop(0.65, ARENA_CONFIG.backgroundColor);
+    grad.addColorStop(1, '#03060d');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle accent wash from top edge
+    const topGlow = ctx.createRadialGradient(
+      width * 0.5,
+      0,
+      0,
+      width * 0.5,
+      0,
+      width * 0.55
+    );
+    topGlow.addColorStop(0, hexToRgba(accent, 0.11));
+    topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = topGlow;
     ctx.fillRect(0, 0, width, height);
   }
 
-  _drawGrid(ctx, width, height, drawBorder) {
-    const step = ARENA_CONFIG.gridSize;
+  _drawArenaFloor(ctx, bounds, accent) {
+    const grad = ctx.createRadialGradient(
+      bounds.centerX,
+      bounds.centerY,
+      Math.min(bounds.width, bounds.height) * 0.05,
+      bounds.centerX,
+      bounds.centerY,
+      Math.max(bounds.width, bounds.height) * 0.65
+    );
+    grad.addColorStop(0, ARENA_CONFIG.floorColorInner);
+    grad.addColorStop(0.6, '#0c1628');
+    grad.addColorStop(1, ARENA_CONFIG.floorColorOuter);
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
+
+    // Very soft center tint tied to selected level
+    const centerTint = ctx.createRadialGradient(
+      bounds.centerX,
+      bounds.centerY,
+      0,
+      bounds.centerX,
+      bounds.centerY,
+      Math.min(bounds.width, bounds.height) * 0.42
+    );
+    centerTint.addColorStop(0, hexToRgba(accent, 0.09));
+    centerTint.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = centerTint;
+    ctx.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
+  }
+
+  _drawGrid(ctx, bounds, accent, centered) {
+    const minor = ARENA_CONFIG.gridSize;
+    const major = minor * ARENA_CONFIG.majorGridStep;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bounds.left, bounds.top, bounds.width, bounds.height);
+    ctx.clip();
+
+    const originX = centered ? bounds.centerX : 0;
+    const originY = centered ? bounds.centerY : 0;
+
+    // Minor grid lines
     ctx.strokeStyle = ARENA_CONFIG.gridColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
 
-    for (let x = step; x < width; x += step) {
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, height);
+    const startX = originX - Math.ceil((originX - bounds.left) / minor) * minor;
+    for (let x = startX; x <= bounds.right; x += minor) {
+      const px = Math.round(x) + 0.5;
+      ctx.moveTo(px, bounds.top);
+      ctx.lineTo(px, bounds.bottom);
     }
 
-    for (let y = step; y < height; y += step) {
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(width, y + 0.5);
+    const startY = originY - Math.ceil((originY - bounds.top) / minor) * minor;
+    for (let y = startY; y <= bounds.bottom; y += minor) {
+      const py = Math.round(y) + 0.5;
+      ctx.moveTo(bounds.left, py);
+      ctx.lineTo(bounds.right, py);
     }
-
     ctx.stroke();
 
-    if (drawBorder) {
-      this._drawBorder(ctx, width, height);
+    // Major grid lines
+    const startMajorX =
+      originX - Math.ceil((originX - bounds.left) / major) * major;
+    const startMajorY =
+      originY - Math.ceil((originY - bounds.top) / major) * major;
+
+    ctx.strokeStyle = ARENA_CONFIG.majorGridColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = startMajorX; x <= bounds.right; x += major) {
+      const px = Math.round(x) + 0.5;
+      ctx.moveTo(px, bounds.top);
+      ctx.lineTo(px, bounds.bottom);
     }
+    for (let y = startMajorY; y <= bounds.bottom; y += major) {
+      const py = Math.round(y) + 0.5;
+      ctx.moveTo(bounds.left, py);
+      ctx.lineTo(bounds.right, py);
+    }
+    ctx.stroke();
+
+    // Precision crosshair markers at major intersections
+    ctx.strokeStyle = hexToRgba(accent, 0.28);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const tick = 4;
+    for (let x = startMajorX; x <= bounds.right; x += major) {
+      for (let y = startMajorY; y <= bounds.bottom; y += major) {
+        ctx.moveTo(x - tick, y + 0.5);
+        ctx.lineTo(x + tick + 1, y + 0.5);
+        ctx.moveTo(x + 0.5, y - tick);
+        ctx.lineTo(x + 0.5, y + tick + 1);
+      }
+    }
+    ctx.stroke();
+
+    ctx.restore();
   }
 
-  _drawBorder(ctx, width, height) {
-    ctx.strokeStyle = ARENA_CONFIG.borderColor;
+  _drawFloorMarkings(ctx, bounds, accent, time, reducedEffects) {
+    const { centerX, centerY, left, top, right, bottom, width, height } = bounds;
+    const minDim = Math.min(width, height);
+    const outerRadius = minDim * 0.28;
+    const innerRadius = minDim * 0.14;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, width, height);
+    ctx.clip();
+
+    // Subtle mid-arena cross axes
+    ctx.strokeStyle = hexToRgba(accent, 0.14);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(left + 18, centerY);
+    ctx.lineTo(centerX - outerRadius - 12, centerY);
+    ctx.moveTo(centerX + outerRadius + 12, centerY);
+    ctx.lineTo(right - 18, centerY);
+    ctx.moveTo(centerX, top + 18);
+    ctx.lineTo(centerX, centerY - outerRadius - 12);
+    ctx.moveTo(centerX, centerY + outerRadius + 12);
+    ctx.lineTo(centerX, bottom - 18);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Outer center ring
+    ctx.strokeStyle = hexToRgba(accent, 0.24);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, outerRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Animated rotating segmented arc ring
+    const spin = reducedEffects ? 0 : time * 0.35;
+    ctx.strokeStyle = hexToRgba(accent, 0.38);
     ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, width - 2, height - 2);
+    for (let i = 0; i < 4; i += 1) {
+      const start = spin + (i * Math.PI) / 2 + 0.18;
+      const end = start + Math.PI / 2 - 0.36;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, outerRadius - 8, start, end);
+      ctx.stroke();
+    }
+
+    // Inner target ring
+    ctx.strokeStyle = hexToRgba(accent, 0.2);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, innerRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Soft pulsing radar wave
+    if (!reducedEffects) {
+      const pulse = (time * 0.32) % 1;
+      const pulseR = innerRadius + (outerRadius - innerRadius) * pulse;
+      ctx.strokeStyle = hexToRgba(accent, (1 - pulse) * 0.22);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Tiny center reticle
+    ctx.strokeStyle = hexToRgba(accent, 0.45);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(centerX - 8, centerY);
+    ctx.lineTo(centerX + 8, centerY);
+    ctx.moveTo(centerX, centerY - 8);
+    ctx.lineTo(centerX, centerY + 8);
+    ctx.stroke();
+
+    // Diagonal corner containment hazard accents
+    const cornerZone = Math.min(44, minDim * 0.12);
+    ctx.strokeStyle = hexToRgba(accent, 0.16);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(left + cornerZone, top);
+    ctx.lineTo(left, top + cornerZone);
+    // Top-right
+    ctx.moveTo(right - cornerZone, top);
+    ctx.lineTo(right, top + cornerZone);
+    // Bottom-left
+    ctx.moveTo(left + cornerZone, bottom);
+    ctx.lineTo(left, bottom - cornerZone);
+    // Bottom-right
+    ctx.moveTo(right - cornerZone, bottom);
+    ctx.lineTo(right, bottom - cornerZone);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
-  _drawAmbientNodes(ctx, nodes, reducedEffects) {
+  _drawBoundaries(ctx, bounds, accent, wallFlashes, reducedEffects) {
+    const { left, top, right, bottom, width, height } = bounds;
+    const corner = Math.min(
+      ARENA_CONFIG.cornerSize,
+      Math.min(width, height) * 0.12
+    );
+
+    ctx.save();
+
+    // Outer recessed frame halo
+    ctx.strokeStyle = hexToRgba(accent, 0.14);
+    ctx.lineWidth = 6;
+    ctx.strokeRect(left - 2, top - 2, width + 4, height + 4);
+
+    // Primary boundary perimeter
+    if (!reducedEffects) {
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 14;
+    }
+    ctx.strokeStyle = hexToRgba(accent, 0.58);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(left, top, width, height);
+    ctx.shadowBlur = 0;
+
+    // Individual wall energy rails (brighten on impact)
+    this._drawRailSegment(ctx, left + corner, top, right - corner, top, accent, wallFlashes.top, reducedEffects);
+    this._drawRailSegment(ctx, left + corner, bottom, right - corner, bottom, accent, wallFlashes.bottom, reducedEffects);
+    this._drawRailSegment(ctx, left, top + corner, left, bottom - corner, accent, wallFlashes.left, reducedEffects);
+    this._drawRailSegment(ctx, right, top + corner, right, bottom - corner, accent, wallFlashes.right, reducedEffects);
+
+    // Reinforced corner brackets (pylons)
+    const bracketColor = hexToRgba(accent, 0.95);
+    ctx.strokeStyle = bracketColor;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'square';
+    if (!reducedEffects) {
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 12;
+    }
+
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(left - 2, top + corner);
+    ctx.lineTo(left - 2, top - 2);
+    ctx.lineTo(left + corner, top - 2);
+    // Top-right
+    ctx.moveTo(right - corner, top - 2);
+    ctx.lineTo(right + 2, top - 2);
+    ctx.lineTo(right + 2, top + corner);
+    // Bottom-right
+    ctx.moveTo(right + 2, bottom - corner);
+    ctx.lineTo(right + 2, bottom + 2);
+    ctx.lineTo(right - corner, bottom + 2);
+    // Bottom-left
+    ctx.moveTo(left + corner, bottom + 2);
+    ctx.lineTo(left - 2, bottom + 2);
+    ctx.lineTo(left - 2, bottom - corner);
+    ctx.stroke();
+
+    // Glowing corner anchor nodes
+    ctx.fillStyle = '#e0f2fe';
+    const corners = [
+      [left - 2, top - 2],
+      [right + 2, top - 2],
+      [right + 2, bottom + 2],
+      [left - 2, bottom + 2],
+    ];
+    for (const [cx, cy] of corners) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawRailSegment(ctx, x1, y1, x2, y2, accent, flash, reducedEffects) {
+    if (flash <= 0.01) return;
+    ctx.save();
+    if (!reducedEffects) {
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 18 * flash;
+    }
+    ctx.strokeStyle = `rgba(224, 242, 254, ${Math.min(1, 0.3 + flash * 0.7)})`;
+    ctx.lineWidth = 2 + flash * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawOuterTelemetry(ctx, bounds, level) {
+    if (bounds.top < 18) return;
+
+    ctx.save();
+    ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = hexToRgba(level.accent, 0.72);
+    ctx.textBaseline = 'middle';
+
+    // Top-left sector identifier
+    ctx.textAlign = 'left';
+    ctx.fillText(`${level.code} // ${level.name.toUpperCase()}`, bounds.left + 2, bounds.top / 2);
+
+    // Top-right containment dimensions
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+    ctx.fillText(
+      `BOUNDS ${Math.round(bounds.width)}x${Math.round(bounds.height)}`,
+      bounds.right - 2,
+      bounds.top / 2
+    );
+
+    // Bottom edge subtle status ticks
+    const tickY = bounds.bottom + (this.arena.height - bounds.bottom) / 2;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.fillText('CONTAINMENT FIELD: ACTIVE', bounds.left + 2, tickY);
+
+    ctx.textAlign = 'right';
+    ctx.fillText(`VECTOR ${level.speedFactor.toFixed(2)}X`, bounds.right - 2, tickY);
+
+    ctx.restore();
+  }
+
+  _drawAmbientNodes(ctx, nodes, accent, reducedEffects) {
     if (!nodes.length) return;
 
-    const maxLinkDist = 170;
+    const maxLinkDist = 175;
     ctx.lineWidth = 1;
     for (let i = 0; i < nodes.length; i += 1) {
       for (let j = i + 1; j < nodes.length; j += 1) {
@@ -97,8 +462,8 @@ export class Renderer {
         const dy = nodes[j].y - nodes[i].y;
         const dist = Math.hypot(dx, dy);
         if (dist < maxLinkDist) {
-          const alpha = (1 - dist / maxLinkDist) * 0.22;
-          ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          const alpha = (1 - dist / maxLinkDist) * 0.24;
+          ctx.strokeStyle = hexToRgba(accent, alpha);
           ctx.beginPath();
           ctx.moveTo(nodes[i].x, nodes[i].y);
           ctx.lineTo(nodes[j].x, nodes[j].y);
@@ -121,41 +486,80 @@ export class Renderer {
     }
   }
 
-  _drawEntities(ctx, entities) {
+  _drawEntities(ctx, entities, reducedEffects) {
     for (const entity of entities) {
+      ctx.save();
+      if (!reducedEffects) {
+        ctx.shadowColor = entity.color;
+        ctx.shadowBlur = 14;
+      }
+
+      const grad = ctx.createRadialGradient(
+        entity.x - entity.radius * 0.3,
+        entity.y - entity.radius * 0.3,
+        entity.radius * 0.12,
+        entity.x,
+        entity.y,
+        entity.radius
+      );
+      grad.addColorStop(0, '#f8fafc');
+      grad.addColorStop(0.32, entity.color);
+      grad.addColorStop(1, hexToRgba(entity.color, 0.72));
+
       ctx.beginPath();
       ctx.arc(entity.x, entity.y, entity.radius, 0, Math.PI * 2);
-      ctx.fillStyle = entity.color;
+      ctx.fillStyle = grad;
       ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
-  _drawOverlay(ctx, width, height, state) {
+  _drawOverlay(ctx, bounds, state, level) {
     if (state.status === GAME_STATUS.RUNNING && state.entities.length > 0) {
       return;
     }
 
-    const level = getLevelById(state.selectedLevelId);
-    let message = `${level.code} · ${level.name}`;
-    let subtitle = 'Press Start or Space to run the simulation loop';
+    let message = `${level.code} · ${level.name.toUpperCase()}`;
+    let subtitle = 'Press Start or Space to activate simulation';
 
     if (state.status === GAME_STATUS.RUNNING && state.entities.length === 0) {
-      message = `${level.name} Active`;
-      subtitle = 'Add entities in js/main.js to populate the arena';
+      message = 'ARENA ONLINE';
+      subtitle = 'Containment grid ready · No entities spawned';
     } else if (state.status === GAME_STATUS.PAUSED) {
-      message = 'Paused';
+      message = 'SIMULATION PAUSED';
       subtitle = 'Press Resume or Space to continue';
     }
+
+    // Compact translucent center status pill so the arena floor stays visible
+    const pillW = Math.min(bounds.width - 48, 360);
+    const pillH = 68;
+    const pillX = bounds.centerX - pillW / 2;
+    const pillY = bounds.centerY - pillH / 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.74)';
+    ctx.strokeStyle = hexToRgba(level.accent, 0.38);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 8);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
-    ctx.font = '600 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText(message, width / 2, height / 2 - 12);
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.95)';
+    ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(message, bounds.centerX, bounds.centerY - 11);
 
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
-    ctx.font = '400 14px system-ui, -apple-system, sans-serif';
-    ctx.fillText(subtitle, width / 2, height / 2 + 16);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.88)';
+    ctx.font = '400 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(subtitle, bounds.centerX, bounds.centerY + 13);
+    ctx.restore();
   }
 }

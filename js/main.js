@@ -1,4 +1,4 @@
-import { APP_SCREEN, GAME_STATUS } from './core/config.js';
+import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from './core/config.js';
 import { GameLoop } from './core/gameLoop.js';
 import { getLevelById } from './core/levels.js';
 import { saveSettings } from './core/settings.js';
@@ -60,6 +60,15 @@ function initApp() {
   let ambientNodes = [];
   let ambientRafId = null;
   let lastAmbientTime = 0;
+  let arenaTime = 0;
+  const wallFlashes = { top: 0, right: 0, bottom: 0, left: 0 };
+
+  const resetWallFlashes = () => {
+    wallFlashes.top = 0;
+    wallFlashes.right = 0;
+    wallFlashes.bottom = 0;
+    wallFlashes.left = 0;
+  };
 
   const applyVisualSettings = (settings) => {
     document.documentElement.dataset.reducedEffects = String(
@@ -68,16 +77,22 @@ function initApp() {
   };
 
   const renderFrame = () => {
-    renderer.render(
-      state,
-      state.screen === APP_SCREEN.MENU ? ambientNodes : []
-    );
+    renderer.render(state, {
+      ambientNodes: state.screen === APP_SCREEN.MENU ? ambientNodes : [],
+      time: arenaTime,
+      wallFlashes,
+    });
   };
 
   const arena = new Arena(canvas, stage, () => {
     if (state.screen === APP_SCREEN.MENU) {
       const level = getLevelById(state.selectedLevelId);
-      ambientNodes = createAmbientNodes(arena.width, arena.height, level.accent);
+      const canvasBounds = arena.getCanvasBounds();
+      ambientNodes = createAmbientNodes(
+        canvasBounds.width,
+        canvasBounds.height,
+        level.accent
+      );
     }
     renderFrame();
   });
@@ -110,7 +125,7 @@ function initApp() {
 
       const dt = Math.min((now - lastAmbientTime) / 1000, 0.05);
       lastAmbientTime = now;
-      stepPhysics(ambientNodes, arena.getBounds(), dt);
+      stepPhysics(ambientNodes, arena.getCanvasBounds(), dt);
       renderFrame();
       ambientRafId = requestAnimationFrame(tickAmbient);
     };
@@ -120,7 +135,19 @@ function initApp() {
 
   const loop = new GameLoop({
     onUpdate: (dt) => {
-      const collisions = stepPhysics(state.entities, arena.getBounds(), dt);
+      arenaTime += dt;
+
+      const decay = ARENA_CONFIG.wallFlashDecay * dt;
+      wallFlashes.top = Math.max(0, wallFlashes.top - decay);
+      wallFlashes.right = Math.max(0, wallFlashes.right - decay);
+      wallFlashes.bottom = Math.max(0, wallFlashes.bottom - decay);
+      wallFlashes.left = Math.max(0, wallFlashes.left - decay);
+
+      const collisions = stepPhysics(state.entities, arena.getBounds(), dt, {
+        onWallHit: (side) => {
+          wallFlashes[side] = 1;
+        },
+      });
       if (collisions > 0) {
         state.collisionCount += collisions;
         hud.update(state);
@@ -135,6 +162,7 @@ function initApp() {
 
   const enterArena = () => {
     stopAmbientLoop();
+    resetWallFlashes();
     state.screen = APP_SCREEN.ARENA;
     state.status = GAME_STATUS.RUNNING;
     appRoot.classList.remove('is-menu-open');
@@ -147,12 +175,18 @@ function initApp() {
 
   const openMenu = () => {
     loop.stop();
+    resetWallFlashes();
     state.screen = APP_SCREEN.MENU;
     state.status = GAME_STATUS.READY;
     appRoot.classList.add('is-menu-open');
     arena.resize();
     const level = getLevelById(state.selectedLevelId);
-    ambientNodes = createAmbientNodes(arena.width, arena.height, level.accent);
+    const canvasBounds = arena.getCanvasBounds();
+    ambientNodes = createAmbientNodes(
+      canvasBounds.width,
+      canvasBounds.height,
+      level.accent
+    );
     menu.syncState(state.selectedLevelId, state.settings);
     menu.open('home');
     hud.update(state);
@@ -176,6 +210,8 @@ function initApp() {
     if (state.screen !== APP_SCREEN.ARENA) return;
     loop.stop();
     resetEntityIds();
+    resetWallFlashes();
+    arenaTime = 0;
     state = createInitialState({
       screen: APP_SCREEN.ARENA,
       selectedLevelId: state.selectedLevelId,
@@ -196,7 +232,12 @@ function initApp() {
     onSelectLevel: (levelId) => {
       state.selectedLevelId = levelId;
       const level = getLevelById(levelId);
-      ambientNodes = createAmbientNodes(arena.width, arena.height, level.accent);
+      const canvasBounds = arena.getCanvasBounds();
+      ambientNodes = createAmbientNodes(
+        canvasBounds.width,
+        canvasBounds.height,
+        level.accent
+      );
       hud.update(state);
       renderFrame();
     },
