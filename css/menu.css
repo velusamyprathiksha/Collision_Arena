@@ -390,6 +390,10 @@
     box-shadow var(--transition-fast);
 }
 
+.btn-cyber[hidden] {
+  display: none;
+}
+
 .btn-cyber:hover,
 .btn-cyber:focus-visible {
   border-color: var(--color-accent);
