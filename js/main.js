@@ -1,4 +1,5 @@
 import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from './core/config.js';
+import { SoundEngine } from './audio/soundEngine.js';
 import { GameLoop } from './core/gameLoop.js';
 import { getLevelById, getNextLevel, markLevelCompleted } from './core/levels.js';
 import { ScoringSystem } from './core/scoring.js';
@@ -63,7 +64,9 @@ function initApp() {
   }
 
   const scoring = new ScoringSystem();
+  const sound = new SoundEngine();
   let state = createInitialState({ bestScore: scoring.bestScore });
+  sound.applySettings(state.settings);
   const physics = new PhysicsWorld();
   let ambientNodes = [];
   let ambientRafId = null;
@@ -295,6 +298,7 @@ function initApp() {
           const intensity = Math.min(1, Math.max(0.2, impactSpeed / 260));
           wallFlashes[side] = Math.max(wallFlashes[side], intensity);
           spawnImpactRing(x, y, impactSpeed, level.accent);
+          sound.playWallHit(impactSpeed);
         },
         onCollision: (a, b, impactSpeed, x, y) => {
           if (a.isPlayer && b.isTarget) {
@@ -308,6 +312,7 @@ function initApp() {
 
           const ringColor = a.isPlayer || b.isPlayer ? '#e0f2fe' : a.color;
           spawnImpactRing(x, y, impactSpeed, ringColor);
+          sound.playCollision(impactSpeed, Boolean(a.isPlayer || b.isPlayer));
         },
       });
 
@@ -329,6 +334,7 @@ function initApp() {
       for (const { zone, target } of goalResult.justLocked) {
         spawnImpactRing(zone.x, zone.y, 280, '#fef9c3');
         spawnImpactRing(zone.x, zone.y, 200, zone.color);
+        sound.playGoalLock();
 
         const award = scoring.awardZoneLock(zone, target, state.selectedLevelId);
         if (award) {
@@ -365,6 +371,8 @@ function initApp() {
         }
 
         loop.stop();
+        sound.stopMusic();
+        sound.playLevelComplete();
         syncUI();
         renderFrame();
         return;
@@ -373,6 +381,8 @@ function initApp() {
       if (state.timeRemaining <= 0) {
         state.status = GAME_STATUS.GAME_OVER;
         loop.stop();
+        sound.stopMusic();
+        sound.playGameOver();
         syncUI();
         renderFrame();
         return;
@@ -416,6 +426,7 @@ function initApp() {
     populateArena();
     syncUI();
     loop.start();
+    sound.startMusic();
     renderFrame();
   };
 
@@ -423,6 +434,7 @@ function initApp() {
 
   const openMenu = () => {
     loop.stop();
+    sound.stopMusic();
     resetEffectsState();
     state.screen = APP_SCREEN.MENU;
     state.status = GAME_STATUS.READY;
@@ -454,10 +466,12 @@ function initApp() {
     if (state.status === GAME_STATUS.PLAYING) {
       state.status = GAME_STATUS.PAUSED;
       loop.stop();
+      sound.stopMusic();
     } else {
       state.status = GAME_STATUS.PLAYING;
       physics.reset();
       loop.start();
+      sound.startMusic();
     }
     syncUI();
     renderFrame();
@@ -505,10 +519,14 @@ function initApp() {
       state.settings = nextSettings;
       saveSettings(nextSettings);
       applyVisualSettings(nextSettings);
+      sound.applySettings(nextSettings);
       if (state.screen === APP_SCREEN.MENU) {
         startAmbientLoop();
       } else {
         if (nextSettings.reducedEffects) impactRings = [];
+        if (state.status === GAME_STATUS.PLAYING && nextSettings.soundEnabled) {
+          sound.startMusic();
+        }
         renderFrame();
       }
     },
@@ -532,6 +550,14 @@ function initApp() {
   hud.init();
   menu.init(state.selectedLevelId, state.settings);
   input.init();
+
+  // Play UI click sound for all buttons across menu, HUD, and overlays.
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest('button')) {
+      sound.playButtonClick();
+    }
+  });
 
   openMenu();
 }
