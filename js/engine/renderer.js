@@ -488,6 +488,11 @@ export class Renderer {
 
   _drawEntities(ctx, entities, reducedEffects) {
     for (const entity of entities) {
+      if (entity.isPlayer) {
+        this._drawPlayer(ctx, entity, reducedEffects);
+        continue;
+      }
+
       ctx.save();
       if (!reducedEffects) {
         ctx.shadowColor = entity.color;
@@ -519,6 +524,86 @@ export class Renderer {
     }
   }
 
+  _drawPlayer(ctx, player, reducedEffects) {
+    const { x, y, radius, color, facingAngle = -Math.PI / 2, thrusting, trail = [] } = player;
+
+    // Motion trail behind the player
+    if (!reducedEffects && trail.length > 1) {
+      for (let i = 0; i < trail.length; i += 1) {
+        const pt = trail[i];
+        const t = (i + 1) / trail.length;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius * (0.28 + t * 0.42), 0, Math.PI * 2);
+        ctx.fillStyle = hexToRgba(color, t * 0.24);
+        ctx.fill();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(facingAngle);
+
+    // Subtle outer energy shield ring
+    ctx.strokeStyle = hexToRgba(color, 0.38);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rear thruster plume when moving
+    if (thrusting && !reducedEffects) {
+      ctx.save();
+      ctx.fillStyle = hexToRgba('#f8fafc', 0.85);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.85, -5);
+      ctx.lineTo(-radius - 13, 0);
+      ctx.lineTo(-radius * 0.85, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Core spherical body
+    if (!reducedEffects) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 18;
+    }
+
+    const grad = ctx.createRadialGradient(-3, -3, radius * 0.1, 0, 0, radius);
+    grad.addColorStop(0, '#f8fafc');
+    grad.addColorStop(0.38, color);
+    grad.addColorStop(1, hexToRgba(color, 0.78));
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Forward directional chevron indicator
+    ctx.fillStyle = '#061224';
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.62, 0);
+    ctx.lineTo(-radius * 0.18, -radius * 0.38);
+    ctx.lineTo(-radius * 0.02, 0);
+    ctx.lineTo(-radius * 0.18, radius * 0.38);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(radius * 0.15, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   _drawOverlay(ctx, bounds, state, level) {
     if (state.status === GAME_STATUS.RUNNING && state.entities.length > 0) {
       return;
@@ -535,14 +620,18 @@ export class Renderer {
       subtitle = 'Press Resume or Space to continue';
     }
 
-    // Compact translucent center status pill so the arena floor stays visible
+    // Compact translucent status pill (offset below center when entities exist so player stays visible)
+    const hasEntities = state.entities.length > 0;
     const pillW = Math.min(bounds.width - 48, 360);
     const pillH = 68;
     const pillX = bounds.centerX - pillW / 2;
-    const pillY = bounds.centerY - pillH / 2;
+    const pillCenterY = hasEntities
+      ? Math.min(bounds.bottom - 58, bounds.centerY + bounds.height * 0.28)
+      : bounds.centerY;
+    const pillY = pillCenterY - pillH / 2;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 11, 22, 0.74)';
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.78)';
     ctx.strokeStyle = hexToRgba(level.accent, 0.38);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -555,11 +644,11 @@ export class Renderer {
 
     ctx.fillStyle = 'rgba(241, 245, 249, 0.95)';
     ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillText(message, bounds.centerX, bounds.centerY - 11);
+    ctx.fillText(message, bounds.centerX, pillCenterY - 11);
 
     ctx.fillStyle = 'rgba(148, 163, 184, 0.88)';
     ctx.font = '400 12px system-ui, -apple-system, sans-serif';
-    ctx.fillText(subtitle, bounds.centerX, bounds.centerY + 13);
+    ctx.fillText(subtitle, bounds.centerX, pillCenterY + 13);
     ctx.restore();
   }
 }

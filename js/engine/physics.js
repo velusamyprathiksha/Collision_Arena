@@ -41,7 +41,7 @@ export function stepPhysics(entities, bounds, dt, options = {}) {
  * @returns {number}
  */
 function resolveWallCollision(entity, bounds, onWallHit) {
-  const e = PHYSICS_CONFIG.restitution;
+  const e = entity.restitution ?? PHYSICS_CONFIG.restitution;
   let hits = 0;
 
   if (entity.x - entity.radius < bounds.left) {

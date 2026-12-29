@@ -7,6 +7,7 @@ import { Arena } from './engine/arena.js';
 import { stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
 import { resetEntityIds } from './entities/entity.js';
+import { Player } from './entities/player.js';
 import { InputHandler } from './input/inputHandler.js';
 import { HUD } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
@@ -68,6 +69,18 @@ function initApp() {
     wallFlashes.right = 0;
     wallFlashes.bottom = 0;
     wallFlashes.left = 0;
+  };
+
+  const spawnPlayer = () => {
+    const bounds = arena.getBounds();
+    const level = getLevelById(state.selectedLevelId);
+    const player = new Player({
+      x: bounds.centerX,
+      y: bounds.centerY,
+      color: level.accent,
+    });
+    state.player = player;
+    state.entities = [player];
   };
 
   const applyVisualSettings = (settings) => {
@@ -143,11 +156,22 @@ function initApp() {
       wallFlashes.bottom = Math.max(0, wallFlashes.bottom - decay);
       wallFlashes.left = Math.max(0, wallFlashes.left - decay);
 
+      if (state.player) {
+        const level = getLevelById(state.selectedLevelId);
+        const moveDir = input.getMovementVector();
+        state.player.applyMovement(moveDir, dt, level.speedFactor);
+      }
+
       const collisions = stepPhysics(state.entities, arena.getBounds(), dt, {
         onWallHit: (side) => {
           wallFlashes[side] = 1;
         },
       });
+
+      if (state.player) {
+        state.player.recordTrail(Boolean(state.settings.reducedEffects));
+      }
+
       if (collisions > 0) {
         state.collisionCount += collisions;
         hud.update(state);
@@ -163,11 +187,15 @@ function initApp() {
   const enterArena = () => {
     stopAmbientLoop();
     resetWallFlashes();
+    resetEntityIds();
+    arenaTime = 0;
     state.screen = APP_SCREEN.ARENA;
     state.status = GAME_STATUS.RUNNING;
+    state.collisionCount = 0;
     appRoot.classList.remove('is-menu-open');
     menu.close();
     arena.resize();
+    spawnPlayer();
     hud.update(state);
     loop.start();
     renderFrame();
@@ -217,6 +245,7 @@ function initApp() {
       selectedLevelId: state.selectedLevelId,
       settings: state.settings,
     });
+    spawnPlayer();
     hud.update(state);
     renderFrame();
   };

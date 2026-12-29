@@ -26,6 +26,18 @@ export const PHYSICS_CONFIG = Object.freeze({
   damping: 1.0,
 });
 
+export const PLAYER_CONFIG = Object.freeze({
+  radius: 18,
+  mass: 2,
+  maxSpeed: 340,
+  acceleration: 2400,
+  drag: 9.5,
+  restitution: 0.28,
+  trailLength: 12,
+  color: '#38bdf8',
+  coreColor: '#e0f2fe',
+});
+
 export const GAME_STATUS = Object.freeze({
   READY: 'ready',
   RUNNING: 'running',

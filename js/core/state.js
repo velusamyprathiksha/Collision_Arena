@@ -15,6 +15,7 @@ import { loadSettings } from './settings.js';
  *   selectedLevelId: string,
  *   settings: import('./settings.js').ArenaSettings,
  *   entities: Array<import('../entities/entity.js').Entity>,
+ *   player: import('../entities/player.js').Player | null,
  *   collisionCount: number,
  *   fps: number,
  * }}
@@ -26,6 +27,7 @@ export function createInitialState(overrides = {}) {
     selectedLevelId: overrides.selectedLevelId ?? DEFAULT_LEVEL_ID,
     settings: overrides.settings ?? loadSettings(),
     entities: [],
+    player: null,
     collisionCount: 0,
     fps: 0,
   };
