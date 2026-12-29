@@ -36,6 +36,7 @@ export class Renderer {
    *   ambientNodes?: Array<{ x: number, y: number, radius: number, color: string }>,
    *   time?: number,
    *   wallFlashes?: { top: number, right: number, bottom: number, left: number },
+   *   impactRings?: Array<{ x: number, y: number, radius: number, maxRadius: number, alpha: number, color: string }>,
    * }=} extras
    */
   render(state, extras = {}) {
@@ -48,6 +49,7 @@ export class Renderer {
     const level = getLevelById(state.selectedLevelId);
     const ambientNodes = extras.ambientNodes ?? [];
     const time = extras.time ?? 0;
+    const impactRings = extras.impactRings ?? [];
     const wallFlashes = extras.wallFlashes ?? {
       top: 0,
       right: 0,
@@ -89,6 +91,9 @@ export class Renderer {
     this._drawOuterTelemetry(ctx, bounds, level);
 
     this._drawEntities(ctx, state.entities, reducedEffects);
+    if (!reducedEffects && impactRings.length > 0) {
+      this._drawImpactRings(ctx, impactRings);
+    }
 
     if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
       this._drawOverlay(ctx, bounds, state, level);
@@ -495,8 +500,8 @@ export class Renderer {
 
       ctx.save();
       if (!reducedEffects) {
-        ctx.shadowColor = entity.color;
-        ctx.shadowBlur = 14;
+        ctx.shadowColor = entity.hitFlash > 0.2 ? '#f8fafc' : entity.color;
+        ctx.shadowBlur = 14 + (entity.hitFlash ?? 0) * 14;
       }
 
       const grad = ctx.createRadialGradient(
@@ -516,12 +521,39 @@ export class Renderer {
       ctx.fillStyle = grad;
       ctx.fill();
 
+      // Subtle rotation marker so angular spin from glancing friction is visible
+      if (typeof entity.angle === 'number') {
+        ctx.save();
+        ctx.translate(entity.x, entity.y);
+        ctx.rotate(entity.angle);
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(entity.radius * 0.22, 0);
+        ctx.lineTo(entity.radius * 0.78, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
-      ctx.lineWidth = 1.2;
+      const flashAlpha = 0.5 + (entity.hitFlash ?? 0) * 0.5;
+      ctx.strokeStyle = `rgba(248, 250, 252, ${flashAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.2 + (entity.hitFlash ?? 0) * 1.4;
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  _drawImpactRings(ctx, rings) {
+    ctx.save();
+    for (const ring of rings) {
+      ctx.strokeStyle = hexToRgba(ring.color, ring.alpha * 0.75);
+      ctx.lineWidth = 1.5 + ring.alpha * 1.5;
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   _drawPlayer(ctx, player, reducedEffects) {

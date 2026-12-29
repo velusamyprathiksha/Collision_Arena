@@ -4,13 +4,20 @@ import { getLevelById } from './core/levels.js';
 import { saveSettings } from './core/settings.js';
 import { createInitialState } from './core/state.js';
 import { Arena } from './engine/arena.js';
-import { stepPhysics } from './engine/physics.js';
+import { PhysicsWorld, stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
-import { resetEntityIds } from './entities/entity.js';
+import { Entity, resetEntityIds } from './entities/entity.js';
 import { Player } from './entities/player.js';
 import { InputHandler } from './input/inputHandler.js';
 import { HUD } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+
+const LEVEL_DISC_COUNTS = Object.freeze({
+  'vector-drift': 5,
+  'orbital-pulse': 7,
+  'kinetic-core': 9,
+  'hyper-nexus': 12,
+});
 
 /**
  * Generates decorative drifting nodes shown behind the main menu.
@@ -42,6 +49,46 @@ function createAmbientNodes(width, height, accentColor) {
 }
 
 /**
+ * Spawns arena physics discs distributed safely around the player.
+ * @param {ReturnType<Arena['getBounds']>} bounds
+ * @param {ReturnType<typeof getLevelById>} level
+ * @returns {Entity[]}
+ */
+function createArenaDiscs(bounds, level) {
+  const count = LEVEL_DISC_COUNTS[level.id] ?? 6;
+  const palette = [level.accent, '#818cf8', '#c084fc', '#f472b6', '#2dd4bf'];
+  const orbitRx = Math.max(60, bounds.width * 0.34);
+  const orbitRy = Math.max(50, bounds.height * 0.32);
+  const discs = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const angle = (Math.PI * 2 * i) / count + 0.3;
+    const radius = 12 + (i % 3) * 5;
+    const x = bounds.centerX + Math.cos(angle) * orbitRx;
+    const y = bounds.centerY + Math.sin(angle) * orbitRy;
+    const speed = (120 + (i % 4) * 35) * level.speedFactor;
+    const velAngle = angle + Math.PI * 0.72 + (i % 2 === 0 ? 0.3 : -0.25);
+
+    discs.push(
+      new Entity({
+        x: Math.min(bounds.right - radius - 4, Math.max(bounds.left + radius + 4, x)),
+        y: Math.min(bounds.bottom - radius - 4, Math.max(bounds.top + radius + 4, y)),
+        vx: Math.cos(velAngle) * speed,
+        vy: Math.sin(velAngle) * speed,
+        radius,
+        restitution: 0.92,
+        friction: 0.08,
+        contactFriction: 0.28,
+        angularVelocity: (i % 2 === 0 ? 1 : -1) * 1.4,
+        color: palette[i % palette.length],
+      })
+    );
+  }
+
+  return discs;
+}
+
+/**
  * Application bootstrapper for Collision Arena.
  */
 function initApp() {
@@ -58,20 +105,38 @@ function initApp() {
   }
 
   let state = createInitialState();
+  const physics = new PhysicsWorld();
   let ambientNodes = [];
   let ambientRafId = null;
   let lastAmbientTime = 0;
   let arenaTime = 0;
+  let impactRings = [];
   const wallFlashes = { top: 0, right: 0, bottom: 0, left: 0 };
 
-  const resetWallFlashes = () => {
+  const resetEffectsState = () => {
     wallFlashes.top = 0;
     wallFlashes.right = 0;
     wallFlashes.bottom = 0;
     wallFlashes.left = 0;
+    impactRings = [];
+    physics.reset();
   };
 
-  const spawnPlayer = () => {
+  const spawnImpactRing = (x, y, impactSpeed, color) => {
+    if (state.settings.reducedEffects || impactSpeed < 55) return;
+    if (impactRings.length >= 24) impactRings.shift();
+    const strength = Math.min(1, impactSpeed / 320);
+    impactRings.push({
+      x,
+      y,
+      radius: 6,
+      maxRadius: 18 + strength * 30,
+      alpha: 0.45 + strength * 0.55,
+      color,
+    });
+  };
+
+  const populateArena = () => {
     const bounds = arena.getBounds();
     const level = getLevelById(state.selectedLevelId);
     const player = new Player({
@@ -79,8 +144,9 @@ function initApp() {
       y: bounds.centerY,
       color: level.accent,
     });
+    const discs = createArenaDiscs(bounds, level);
     state.player = player;
-    state.entities = [player];
+    state.entities = [player, ...discs];
   };
 
   const applyVisualSettings = (settings) => {
@@ -94,6 +160,7 @@ function initApp() {
       ambientNodes: state.screen === APP_SCREEN.MENU ? ambientNodes : [],
       time: arenaTime,
       wallFlashes,
+      impactRings,
     });
   };
 
@@ -138,7 +205,10 @@ function initApp() {
 
       const dt = Math.min((now - lastAmbientTime) / 1000, 0.05);
       lastAmbientTime = now;
-      stepPhysics(ambientNodes, arena.getCanvasBounds(), dt);
+      stepPhysics(ambientNodes, arena.getCanvasBounds(), dt, {
+        enableFriction: false,
+        restitutionOverride: 1.0,
+      });
       renderFrame();
       ambientRafId = requestAnimationFrame(tickAmbient);
     };
@@ -156,15 +226,31 @@ function initApp() {
       wallFlashes.bottom = Math.max(0, wallFlashes.bottom - decay);
       wallFlashes.left = Math.max(0, wallFlashes.left - decay);
 
+      // Animate & expire contact shockwave rings.
+      for (let i = impactRings.length - 1; i >= 0; i -= 1) {
+        const ring = impactRings[i];
+        ring.radius += (ring.maxRadius - ring.radius) * Math.min(1, dt * 10);
+        ring.alpha -= dt * 2.4;
+        if (ring.alpha <= 0.02) {
+          impactRings.splice(i, 1);
+        }
+      }
+
+      const level = getLevelById(state.selectedLevelId);
       if (state.player) {
-        const level = getLevelById(state.selectedLevelId);
         const moveDir = input.getMovementVector();
         state.player.applyMovement(moveDir, dt, level.speedFactor);
       }
 
-      const collisions = stepPhysics(state.entities, arena.getBounds(), dt, {
-        onWallHit: (side) => {
-          wallFlashes[side] = 1;
+      const collisions = physics.step(state.entities, arena.getBounds(), dt, {
+        onWallHit: (side, x, y, impactSpeed) => {
+          const intensity = Math.min(1, Math.max(0.2, impactSpeed / 260));
+          wallFlashes[side] = Math.max(wallFlashes[side], intensity);
+          spawnImpactRing(x, y, impactSpeed, level.accent);
+        },
+        onCollision: (a, b, impactSpeed, x, y) => {
+          const ringColor = a.isPlayer || b.isPlayer ? '#e0f2fe' : a.color;
+          spawnImpactRing(x, y, impactSpeed, ringColor);
         },
       });
 
@@ -186,7 +272,7 @@ function initApp() {
 
   const enterArena = () => {
     stopAmbientLoop();
-    resetWallFlashes();
+    resetEffectsState();
     resetEntityIds();
     arenaTime = 0;
     state.screen = APP_SCREEN.ARENA;
@@ -195,7 +281,7 @@ function initApp() {
     appRoot.classList.remove('is-menu-open');
     menu.close();
     arena.resize();
-    spawnPlayer();
+    populateArena();
     hud.update(state);
     loop.start();
     renderFrame();
@@ -203,7 +289,7 @@ function initApp() {
 
   const openMenu = () => {
     loop.stop();
-    resetWallFlashes();
+    resetEffectsState();
     state.screen = APP_SCREEN.MENU;
     state.status = GAME_STATUS.READY;
     appRoot.classList.add('is-menu-open');
@@ -228,6 +314,7 @@ function initApp() {
       loop.stop();
     } else {
       state.status = GAME_STATUS.RUNNING;
+      physics.reset();
       loop.start();
     }
     hud.update(state);
@@ -238,14 +325,14 @@ function initApp() {
     if (state.screen !== APP_SCREEN.ARENA) return;
     loop.stop();
     resetEntityIds();
-    resetWallFlashes();
+    resetEffectsState();
     arenaTime = 0;
     state = createInitialState({
       screen: APP_SCREEN.ARENA,
       selectedLevelId: state.selectedLevelId,
       settings: state.settings,
     });
-    spawnPlayer();
+    populateArena();
     hud.update(state);
     renderFrame();
   };
@@ -277,6 +364,7 @@ function initApp() {
       if (state.screen === APP_SCREEN.MENU) {
         startAmbientLoop();
       } else {
+        if (nextSettings.reducedEffects) impactRings = [];
         renderFrame();
       }
     },

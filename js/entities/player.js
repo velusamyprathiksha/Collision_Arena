@@ -21,11 +21,13 @@ export class Player extends Entity {
       vy: 0,
       radius: PLAYER_CONFIG.radius,
       mass: PLAYER_CONFIG.mass,
+      restitution: PLAYER_CONFIG.restitution,
+      contactFriction: PLAYER_CONFIG.contactFriction,
+      useCustomDrag: true,
       color,
     });
 
     this.isPlayer = true;
-    this.restitution = PLAYER_CONFIG.restitution;
     this.facingAngle = -Math.PI / 2;
     this.thrusting = false;
     /** @type {Array<{ x: number, y: number }>} */
