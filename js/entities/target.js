@@ -103,13 +103,13 @@ export function createTargetsForLevel(bounds, levelId, player) {
     return targets;
   }
 
-  // Level 3: three targets (light, standard, heavy) arranged in a triangle around the player.
+  // Level 3: three targets (light, standard, heavy) placed clear of the 4 sweeper lanes.
   if (kinds.length === 3) {
-    const rx = Math.max(90, bounds.width * 0.24);
-    const ry = Math.max(60, bounds.height * 0.24);
+    const rx = Math.max(105, bounds.width * 0.34);
+    const ry = Math.max(75, bounds.height * 0.33);
     const positions = [
-      { x: bounds.centerX - rx, y: bounds.centerY - ry * 0.65 },
-      { x: bounds.centerX + rx, y: bounds.centerY - ry * 0.65 },
+      { x: bounds.centerX - rx, y: bounds.centerY },
+      { x: bounds.centerX + rx, y: bounds.centerY },
       { x: bounds.centerX, y: bounds.centerY + ry },
     ];
 
