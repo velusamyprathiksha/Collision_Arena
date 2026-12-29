@@ -59,7 +59,7 @@ export class Target extends Entity {
 }
 
 const LEVEL_TARGET_LAYOUTS = Object.freeze({
-  'vector-drift': ['light', 'standard', 'light', 'standard', 'heavy'],
+  'vector-drift': ['standard'],
   'orbital-pulse': ['light', 'standard', 'heavy', 'light', 'standard', 'light', 'heavy'],
   'kinetic-core': ['standard', 'light', 'heavy', 'standard', 'light', 'heavy', 'light', 'standard'],
   'hyper-nexus': [
@@ -89,6 +89,19 @@ export function createTargetsForLevel(bounds, levelId, player) {
   const kinds = LEVEL_TARGET_LAYOUTS[levelId] ?? LEVEL_TARGET_LAYOUTS['vector-drift'];
   /** @type {Target[]} */
   const targets = [];
+
+  // Beginner Level 1: single target placed cleanly on the center lane ahead of the player.
+  if (kinds.length === 1) {
+    const kind = kinds[0];
+    const preset = TARGET_PRESETS[kind] ?? TARGET_PRESETS.standard;
+    const x = Math.min(
+      bounds.right - preset.radius - 120,
+      Math.max(player.x + player.radius + preset.radius + 72, bounds.centerX)
+    );
+    const y = bounds.centerY;
+    targets.push(new Target({ x, y, kind }));
+    return targets;
+  }
 
   const minPlayerClearance = player.radius + 78;
   const rx = Math.max(85, bounds.width * 0.3);

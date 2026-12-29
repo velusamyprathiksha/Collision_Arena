@@ -57,6 +57,28 @@ export function createGoalZonesForLevel(bounds, targets, player, fallbackAccent 
   const count = targets.length;
   if (count === 0) return zones;
 
+  // Beginner single-target layout: align the goal zone directly across from the target.
+  if (count === 1) {
+    const target = targets[0];
+    const preset = TARGET_PRESETS[target.kind];
+    const radius = (preset ? preset.radius : target.radius) + 16;
+    const goalOffset = Math.max(radius + 38, bounds.width * 0.16);
+    const gx = Math.min(bounds.right - radius - 18, Math.max(target.x + radius + target.radius + 48, bounds.right - goalOffset));
+    const gy = bounds.centerY;
+
+    zones.push(
+      new GoalZone({
+        x: gx,
+        y: gy,
+        kind: target.kind,
+        radius,
+        color: preset ? preset.color : fallbackAccent,
+        pulseOffset: 0,
+      })
+    );
+    return zones;
+  }
+
   // Build candidate anchor points around the arena perimeter (corners & edges).
   const marginX = Math.max(66, Math.min(92, bounds.width * 0.1));
   const marginY = Math.max(62, Math.min(82, bounds.height * 0.14));

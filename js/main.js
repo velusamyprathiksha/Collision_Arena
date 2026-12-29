@@ -111,11 +111,18 @@ function initApp() {
   const populateArena = () => {
     const bounds = arena.getBounds();
     const level = getLevelById(state.selectedLevelId);
+    const isBeginnerLevel = level.id === 'vector-drift';
+    const playerStartX = isBeginnerLevel
+      ? Math.max(bounds.left + 68, bounds.left + bounds.width * 0.22)
+      : bounds.centerX;
     const player = new Player({
-      x: bounds.centerX,
+      x: playerStartX,
       y: bounds.centerY,
       color: level.accent,
     });
+    if (isBeginnerLevel) {
+      player.facingAngle = 0;
+    }
     const targets = createTargetsForLevel(bounds, level.id, player);
     const goalZones = createGoalZonesForLevel(bounds, targets, player, level.accent);
     state.player = player;

@@ -89,6 +89,19 @@ export class Renderer {
     }
 
     this._drawFloorMarkings(ctx, bounds, level.accent, time, reducedEffects);
+    if (
+      state.goalZones?.length === 1 &&
+      state.targets?.length === 1 &&
+      !state.goalZones[0].locked
+    ) {
+      this._drawGuideLane(
+        ctx,
+        state.targets[0],
+        state.goalZones[0],
+        time,
+        reducedEffects
+      );
+    }
     this._drawGoalZones(ctx, state.goalZones ?? [], time, reducedEffects);
     this._drawBoundaries(ctx, bounds, level.accent, wallFlashes, reducedEffects);
     this._drawOuterTelemetry(ctx, bounds, level);
@@ -333,6 +346,60 @@ export class Renderer {
     ctx.moveTo(right - cornerZone, bottom);
     ctx.lineTo(right, bottom - cornerZone);
     ctx.stroke();
+
+    ctx.restore();
+  }
+
+  _drawGuideLane(ctx, target, zone, time, reducedEffects) {
+    const dx = zone.x - target.x;
+    const dy = zone.y - target.y;
+    const dist = Math.hypot(dx, dy);
+    const minVisible = target.radius + zone.radius + 14;
+    if (dist <= minVisible) return;
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const startX = target.x + nx * (target.radius + 10);
+    const startY = target.y + ny * (target.radius + 10);
+    const endX = zone.x - nx * (zone.radius + 10);
+    const endY = zone.y - ny * (zone.radius + 10);
+    const angle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(zone.color, 0.28);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 10]);
+    if (!reducedEffects) {
+      ctx.lineDashOffset = -time * 32;
+    }
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Animated directional chevron ticks guiding the push toward the goal zone
+    const chevronCount = Math.max(1, Math.floor((dist - minVisible) / 56));
+    const flow = reducedEffects ? 0.5 : (time * 0.65) % 1;
+    ctx.strokeStyle = hexToRgba(zone.color, 0.55);
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < chevronCount; i += 1) {
+      const t = (i + flow) / chevronCount;
+      const cx = startX + (endX - startX) * t;
+      const cy = startY + (endY - startY) * t;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(-5, -6);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(-5, 6);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
