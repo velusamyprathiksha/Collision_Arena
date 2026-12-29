@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./css/layout.css" />
     <link rel="stylesheet" href="./css/components.css" />
     <link rel="stylesheet" href="./css/menu.css" />
+    <link rel="stylesheet" href="./css/overlay.css" />
   </head>
   <body>
     <div class="app" id="arena-app">
@@ -89,6 +90,21 @@
             id="arena-canvas"
             aria-label="Collision Arena canvas"
           ></canvas>
+
+          <div
+            class="state-overlay"
+            id="state-overlay"
+            aria-live="polite"
+            hidden
+          >
+            <div class="state-card" id="state-card" data-variant="paused">
+              <span class="state-badge" id="state-badge">Paused</span>
+              <h2 class="state-title" id="state-title">Simulation Paused</h2>
+              <p class="state-subtitle" id="state-subtitle"></p>
+              <div class="state-stats" id="state-stats"></div>
+              <div class="state-actions" id="state-actions"></div>
+            </div>
+          </div>
         </div>
       </main>
 

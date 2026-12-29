@@ -99,8 +99,10 @@ export const TARGET_PRESETS = Object.freeze({
 
 export const GAME_STATUS = Object.freeze({
   READY: 'ready',
-  RUNNING: 'running',
+  PLAYING: 'playing',
   PAUSED: 'paused',
+  COMPLETED: 'completed',
+  GAME_OVER: 'game-over',
 });
 
 export const APP_SCREEN = Object.freeze({

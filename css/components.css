@@ -19,11 +19,17 @@
   color: var(--color-status-ready);
 }
 
-.status-badge[data-state="running"],
-.status-badge[data-state="secured"] {
+.status-badge[data-state="playing"],
+.status-badge[data-state="completed"] {
   color: var(--color-status-running);
   border-color: rgba(34, 197, 94, 0.4);
   background-color: rgba(34, 197, 94, 0.1);
+}
+
+.status-badge[data-state="game-over"] {
+  color: #fb7185;
+  border-color: rgba(244, 63, 94, 0.45);
+  background-color: rgba(244, 63, 94, 0.12);
 }
 
 .status-badge[data-state="paused"] {
@@ -146,6 +152,29 @@
 
 .hud-value--complete {
   color: var(--color-status-running);
+}
+
+.hud-value--warning {
+  color: #fbbf24;
+}
+
+.hud-value--danger {
+  color: #fb7185;
+  animation: timerDanger 0.9s ease-in-out infinite;
+}
+
+@keyframes timerDanger {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+[data-reduced-effects="true"] .hud-value--danger {
+  animation: none;
 }
 
 .hud-progress-track {

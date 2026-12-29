@@ -1,6 +1,6 @@
 import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from './core/config.js';
 import { GameLoop } from './core/gameLoop.js';
-import { getLevelById } from './core/levels.js';
+import { getLevelById, getNextLevel } from './core/levels.js';
 import { ScoringSystem } from './core/scoring.js';
 import { saveSettings } from './core/settings.js';
 import { createInitialState } from './core/state.js';
@@ -14,6 +14,7 @@ import { createTargetsForLevel } from './entities/target.js';
 import { InputHandler } from './input/inputHandler.js';
 import { HUD } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { StateOverlay } from './ui/stateOverlay.js';
 
 /**
  * Generates decorative drifting nodes shown behind the main menu.
@@ -256,10 +257,11 @@ function initApp() {
         hudDirty = true;
       }
 
-      if (!state.roundComplete) {
-        const prevSec = Math.floor(state.elapsedTime);
+      if (!state.roundComplete && state.status === GAME_STATUS.PLAYING) {
+        const prevSec = Math.ceil(state.timeRemaining);
         state.elapsedTime += dt;
-        if (Math.floor(state.elapsedTime) !== prevSec) {
+        state.timeRemaining = Math.max(0, state.timeLimit - state.elapsedTime);
+        if (Math.ceil(state.timeRemaining) !== prevSec) {
           hudDirty = true;
         }
       }
@@ -326,29 +328,43 @@ function initApp() {
       }
 
       if (goalResult.allLocked) {
-        if (!state.roundComplete) {
-          state.roundComplete = true;
-          hudDirty = true;
-        }
+        state.roundComplete = true;
+        state.status = GAME_STATUS.COMPLETED;
 
-        const bonus = scoring.awardSectorBonus(state.selectedLevelId);
+        const bonus = scoring.awardSectorBonus(
+          state.selectedLevelId,
+          state.timeRemaining
+        );
         if (bonus) {
           state.score = scoring.score;
           state.bestScore = scoring.bestScore;
+          state.lastTimeBonus = bonus.timeBonus;
           const bounds = arena.getBounds();
           spawnScorePopup(
             bounds.centerX,
             bounds.centerY - 24,
             `+${bonus.points}`,
             '#4ade80',
-            'SECTOR BONUS'
+            bonus.timeBonus > 0 ? `TIME BONUS +${bonus.timeBonus}` : 'SECTOR BONUS'
           );
-          hudDirty = true;
         }
+
+        loop.stop();
+        syncUI();
+        renderFrame();
+        return;
+      }
+
+      if (state.timeRemaining <= 0) {
+        state.status = GAME_STATUS.GAME_OVER;
+        loop.stop();
+        syncUI();
+        renderFrame();
+        return;
       }
 
       if (hudDirty) {
-        hud.update(state);
+        syncUI();
       }
     },
     onRender: renderFrame,
@@ -358,28 +374,37 @@ function initApp() {
     },
   });
 
-  const enterArena = () => {
+  const syncUI = () => {
+    hud.update(state);
+    stateOverlay.update(state);
+  };
+
+  const startRound = (levelId = state.selectedLevelId) => {
+    loop.stop();
     stopAmbientLoop();
     resetEffectsState();
     resetEntityIds();
     scoring.resetRound();
     arenaTime = 0;
-    state.screen = APP_SCREEN.ARENA;
-    state.status = GAME_STATUS.RUNNING;
-    state.score = 0;
-    state.bestScore = scoring.bestScore;
-    state.combo = 1;
-    state.elapsedTime = 0;
-    state.roundComplete = false;
-    state.collisionCount = 0;
+
+    state = createInitialState({
+      screen: APP_SCREEN.ARENA,
+      selectedLevelId: levelId,
+      settings: state.settings,
+      bestScore: scoring.bestScore,
+    });
+    state.status = GAME_STATUS.PLAYING;
+
     appRoot.classList.remove('is-menu-open');
     menu.close();
     arena.resize();
     populateArena();
-    hud.update(state);
+    syncUI();
     loop.start();
     renderFrame();
   };
+
+  const enterArena = () => startRound(state.selectedLevelId);
 
   const openMenu = () => {
     loop.stop();
@@ -397,45 +422,52 @@ function initApp() {
     );
     menu.syncState(state.selectedLevelId, state.settings);
     menu.open('home');
-    hud.update(state);
+    syncUI();
     startAmbientLoop();
   };
 
   const toggleSimulation = () => {
     if (state.screen !== APP_SCREEN.ARENA) return;
-    if (state.status === GAME_STATUS.RUNNING) {
+    if (
+      state.status === GAME_STATUS.COMPLETED ||
+      state.status === GAME_STATUS.GAME_OVER
+    ) {
+      startRound(state.selectedLevelId);
+      return;
+    }
+
+    if (state.status === GAME_STATUS.PLAYING) {
       state.status = GAME_STATUS.PAUSED;
       loop.stop();
     } else {
-      state.status = GAME_STATUS.RUNNING;
+      state.status = GAME_STATUS.PLAYING;
       physics.reset();
       loop.start();
     }
-    hud.update(state);
+    syncUI();
     renderFrame();
   };
 
   const resetSimulation = () => {
     if (state.screen !== APP_SCREEN.ARENA) return;
-    loop.stop();
-    resetEntityIds();
-    resetEffectsState();
-    scoring.resetRound();
-    arenaTime = 0;
-    state = createInitialState({
-      screen: APP_SCREEN.ARENA,
-      selectedLevelId: state.selectedLevelId,
-      settings: state.settings,
-      bestScore: scoring.bestScore,
-    });
-    populateArena();
-    hud.update(state);
-    renderFrame();
+    startRound(state.selectedLevelId);
+  };
+
+  const goToNextLevel = () => {
+    const next = getNextLevel(state.selectedLevelId);
+    startRound(next.id);
   };
 
   const hud = new HUD({
     onToggle: toggleSimulation,
     onReset: resetSimulation,
+    onMenu: openMenu,
+  });
+
+  const stateOverlay = new StateOverlay({
+    onResume: toggleSimulation,
+    onRestart: resetSimulation,
+    onNextLevel: goToNextLevel,
     onMenu: openMenu,
   });
 

@@ -101,13 +101,8 @@ export class Renderer {
       this._drawScorePopups(ctx, scorePopups, reducedEffects);
     }
 
-    const allGoalsLocked =
-      state.goalZones?.length > 0 && state.goalsPlaced === state.goalZones.length;
-
-    if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
+    if (state.status === GAME_STATUS.READY || state.entities.length === 0) {
       this._drawOverlay(ctx, bounds, state, level);
-    } else if (allGoalsLocked) {
-      this._drawAllGoalsBanner(ctx, bounds, level, state);
     }
 
     ctx.restore();
@@ -920,19 +915,21 @@ export class Renderer {
   }
 
   _drawOverlay(ctx, bounds, state, level) {
-    if (state.status === GAME_STATUS.RUNNING && state.entities.length > 0) {
+    if (
+      state.status === GAME_STATUS.PLAYING &&
+      state.entities.length > 0
+    ) {
       return;
     }
 
     let message = `${level.code} · ${level.name.toUpperCase()}`;
     let subtitle = 'Press Start or Space to activate simulation';
 
-    if (state.status === GAME_STATUS.RUNNING && state.entities.length === 0) {
+    if (state.status === GAME_STATUS.PLAYING && state.entities.length === 0) {
       message = 'ARENA ONLINE';
       subtitle = 'Containment grid ready · No entities spawned';
-    } else if (state.status === GAME_STATUS.PAUSED) {
-      message = 'SIMULATION PAUSED';
-      subtitle = 'Press Resume or Space to continue';
+    } else if (state.status !== GAME_STATUS.READY) {
+      return;
     }
 
     // Compact translucent status pill (offset below center when entities exist so player stays visible)

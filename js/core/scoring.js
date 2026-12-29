@@ -136,20 +136,29 @@ export class ScoringSystem {
 
   /**
    * Awards the one-time bonus when every goal zone in a sector is locked.
+   * Optionally grants a time bonus based on remaining countdown seconds.
    * @param {string} levelId
-   * @returns {{ points: number, totalScore: number, isNewBest: boolean } | null}
+   * @param {number=} timeRemaining
+   * @returns {{ points: number, sectorBonus: number, timeBonus: number, totalScore: number, isNewBest: boolean } | null}
    */
-  awardSectorBonus(levelId) {
+  awardSectorBonus(levelId, timeRemaining = 0) {
     if (this.sectorBonusAwarded) return null;
     this.sectorBonusAwarded = true;
 
     const level = getLevelById(levelId);
-    const points = Math.round(SCORE_VALUES.sectorBonus * level.speedFactor);
+    const sectorBonus = Math.round(SCORE_VALUES.sectorBonus * level.speedFactor);
+    const timeBonus = Math.max(
+      0,
+      Math.round(Math.max(0, timeRemaining) * 10 * level.speedFactor)
+    );
+    const points = sectorBonus + timeBonus;
     this.score += points;
     const isNewBest = this._recordBest(levelId);
 
     return {
       points,
+      sectorBonus,
+      timeBonus,
       totalScore: this.score,
       isNewBest,
     };

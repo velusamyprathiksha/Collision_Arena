@@ -13,6 +13,14 @@ export function formatTime(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+const STATUS_LABELS = Object.freeze({
+  [GAME_STATUS.READY]: 'Ready',
+  [GAME_STATUS.PLAYING]: 'Playing',
+  [GAME_STATUS.PAUSED]: 'Paused',
+  [GAME_STATUS.COMPLETED]: 'Completed',
+  [GAME_STATUS.GAME_OVER]: 'Game Over',
+});
+
 /**
  * Binds DOM controls and Game HUD elements (score, timer, level, target progress).
  */
@@ -68,18 +76,20 @@ export class HUD {
     }
 
     if (this.statusBadge) {
-      const displayStatus =
-        isComplete && state.status === GAME_STATUS.RUNNING ? 'secured' : state.status;
-      this.statusBadge.dataset.state = displayStatus;
-      this.statusBadge.textContent =
-        displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1);
+      this.statusBadge.dataset.state = state.status;
+      this.statusBadge.textContent = STATUS_LABELS[state.status] ?? state.status;
     }
 
     if (this.btnToggle) {
-      if (state.status === GAME_STATUS.RUNNING) {
+      if (state.status === GAME_STATUS.PLAYING) {
         this.btnToggle.textContent = 'Pause';
       } else if (state.status === GAME_STATUS.PAUSED) {
         this.btnToggle.textContent = 'Resume';
+      } else if (
+        state.status === GAME_STATUS.COMPLETED ||
+        state.status === GAME_STATUS.GAME_OVER
+      ) {
+        this.btnToggle.textContent = 'Replay';
       } else {
         this.btnToggle.textContent = 'Start';
       }
@@ -104,8 +114,19 @@ export class HUD {
     }
 
     if (this.timerEl) {
-      this.timerEl.textContent = formatTime(state.elapsedTime ?? 0);
-      this.timerEl.classList.toggle('hud-value--complete', isComplete);
+      const remaining = state.timeRemaining ?? 0;
+      const isCompleted = state.status === GAME_STATUS.COMPLETED;
+      const isGameOver = state.status === GAME_STATUS.GAME_OVER;
+      this.timerEl.textContent = formatTime(remaining);
+      this.timerEl.classList.toggle('hud-value--complete', isCompleted);
+      this.timerEl.classList.toggle(
+        'hud-value--warning',
+        !isCompleted && !isGameOver && remaining <= 15 && remaining > 8
+      );
+      this.timerEl.classList.toggle(
+        'hud-value--danger',
+        isGameOver || (!isCompleted && remaining <= 8)
+      );
     }
 
     if (this.goalsEl) {

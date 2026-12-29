@@ -1,0 +1,160 @@
+/* Futuristic in-arena overlays for Paused, Completed, and Game Over states */
+.state-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(5, 10, 20, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity var(--transition-med), visibility var(--transition-med);
+}
+
+.state-overlay[hidden] {
+  display: none;
+}
+
+[data-reduced-effects="true"] .state-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(5, 10, 20, 0.88);
+}
+
+.state-card {
+  width: min(100%, 420px);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+  background: rgba(11, 18, 32, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  clip-path: var(--clip-chamfer-md);
+  box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.08);
+  animation: stateCardIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.state-card[data-variant="paused"] {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: inset 0 0 36px rgba(245, 158, 11, 0.08);
+}
+
+.state-card[data-variant="completed"] {
+  border-color: rgba(34, 197, 94, 0.65);
+  box-shadow: inset 0 0 42px rgba(34, 197, 94, 0.12);
+}
+
+.state-card[data-variant="game-over"] {
+  border-color: rgba(244, 63, 94, 0.65);
+  box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.12);
+}
+
+@keyframes stateCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.state-badge {
+  align-self: center;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  border: 1px solid currentColor;
+}
+
+.state-card[data-variant="paused"] .state-badge {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.state-card[data-variant="completed"] .state-badge {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.state-card[data-variant="game-over"] .state-badge {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.12);
+}
+
+.state-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.state-subtitle {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.state-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.state-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: var(--space-2) var(--space-3);
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: var(--radius-sm);
+}
+
+.state-stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+.state-stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.state-stat-value--accent {
+  color: var(--color-accent);
+}
+
+.state-stat-value--success {
+  color: #4ade80;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.state-actions .btn-cyber {
+  flex: 1 1 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-card {
+    animation: none;
+  }
+}
