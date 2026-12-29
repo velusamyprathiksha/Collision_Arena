@@ -79,15 +79,23 @@ export class StateOverlay {
     } else if (state.status === GAME_STATUS.COMPLETED) {
       const levelNumber = getLevelNumber(state.selectedLevelId);
       const nextLevel = getNextLevel(state.selectedLevelId);
-      const isFinalLevel = nextLevel.id === 'vector-drift';
+      const isFinalVictory = nextLevel.id === 'vector-drift';
 
-      if (this.badge) this.badge.textContent = `Level ${levelNumber} Complete`;
-      if (this.title) this.title.textContent = 'Sector Secured';
+      if (this.badge) {
+        this.badge.textContent = isFinalVictory ? 'Victory' : `Level ${levelNumber} Complete`;
+      }
+      if (this.title) {
+        this.title.textContent = isFinalVictory ? 'Arena Conquered' : 'Sector Secured';
+      }
       if (this.subtitle) {
-        this.subtitle.textContent =
-          totalZones === 1
-            ? `Target locked in ${level.code} · ${level.name}`
-            : `All ${totalZones} targets locked in ${level.code} · ${level.name}`;
+        if (isFinalVictory) {
+          this.subtitle.textContent = `All 3 sectors cleared! Final ${level.code} · ${level.name} complete.`;
+        } else {
+          this.subtitle.textContent =
+            totalZones === 1
+              ? `Target locked in ${level.code} · ${level.name}`
+              : `All ${totalZones} targets locked in ${level.code} · ${level.name}`;
+        }
       }
       this._renderStats([
         { label: 'Final Score', value: String(state.score), tone: 'success' },
@@ -97,9 +105,7 @@ export class StateOverlay {
       ]);
       this._renderActions([
         {
-          label: isFinalLevel
-            ? `Next Level → ${nextLevel.code}`
-            : `Next Level → ${nextLevel.code}`,
+          label: isFinalVictory ? 'Play Again (SEC-01)' : `Next Level → ${nextLevel.code}`,
           primary: true,
           onClick: this._onNextLevel,
         },
