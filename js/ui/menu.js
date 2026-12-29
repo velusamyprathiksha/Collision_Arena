@@ -1,4 +1,10 @@
-import { getLevelById, LEVELS, loadCompletedLevels } from '../core/levels.js';
+import {
+  getLevelById,
+  LEVELS,
+  loadCompletedLevels,
+  loadUnlockedLevels,
+  unlockAllLevels,
+} from '../core/levels.js';
 import { DEFAULT_SETTINGS } from '../core/settings.js';
 
 /**
@@ -27,6 +33,7 @@ export class Menu {
     this.btnSettings = document.getElementById('menu-btn-settings');
 
     this.btnLevelLaunch = document.getElementById('level-btn-launch');
+    this.btnUnlockAll = document.getElementById('level-btn-unlock-all');
     this.btnInstructionsPlay = document.getElementById('instructions-btn-play');
     this.btnSettingsReset = document.getElementById('settings-btn-reset');
 
@@ -64,6 +71,7 @@ export class Menu {
     this._onSettingsInput = this._handleSettingsInput.bind(this);
     this._onResetSettings = this._handleResetSettings.bind(this);
     this._onLevelClick = this._handleLevelClick.bind(this);
+    this._onUnlockAll = this._handleUnlockAll.bind(this);
   }
 
   /**
@@ -85,6 +93,7 @@ export class Menu {
     this.btnSettings?.addEventListener('click', this._onOpenSettings);
 
     this.btnLevelLaunch?.addEventListener('click', this._onKeyPlay);
+    this.btnUnlockAll?.addEventListener('click', this._onUnlockAll);
     this.btnInstructionsPlay?.addEventListener('click', this._onKeyPlay);
     this.btnSettingsReset?.addEventListener('click', this._onResetSettings);
 
@@ -168,18 +177,33 @@ export class Menu {
     }
 
     const completedLevels = loadCompletedLevels();
+    const unlockedLevels = loadUnlockedLevels();
     const cards = this.levelGrid?.querySelectorAll('.level-card') ?? [];
     for (const card of cards) {
       const levelId = card.getAttribute('data-level-id');
       const isSelected = levelId === selectedLevelId;
       const isCleared = Boolean(levelId && completedLevels.has(levelId));
+      const isUnlocked = Boolean(levelId && unlockedLevels.has(levelId));
+
       card.classList.toggle('is-selected', isSelected);
       card.classList.toggle('is-cleared', isCleared);
+      card.classList.toggle('is-locked', !isUnlocked);
       card.setAttribute('aria-checked', String(isSelected));
+      card.setAttribute('aria-disabled', String(!isUnlocked));
+
       const clearedTag = card.querySelector('.level-cleared-tag');
       if (clearedTag instanceof HTMLElement) {
         clearedTag.hidden = !isCleared;
       }
+      const lockedTag = card.querySelector('.level-locked-tag');
+      if (lockedTag instanceof HTMLElement) {
+        lockedTag.hidden = isUnlocked;
+      }
+    }
+
+    if (this.btnUnlockAll) {
+      const allUnlocked = unlockedLevels.size >= LEVELS.length;
+      this.btnUnlockAll.hidden = allUnlocked;
     }
 
     if (this.settingSound) this.settingSound.checked = settings.soundEnabled;
@@ -215,6 +239,7 @@ export class Menu {
         <div class="level-card-top">
           <span class="level-code">${level.code}</span>
           <div class="level-badges">
+            <span class="level-locked-tag" hidden>&#128274; Locked</span>
             <span class="level-cleared-tag" hidden>&#10003; Cleared</span>
             <span class="level-badge">${level.difficulty}</span>
           </div>
@@ -237,12 +262,18 @@ export class Menu {
     if (!(target instanceof Element)) return;
     const card = target.closest('.level-card');
     if (!card) return;
+    if (card.classList.contains('is-locked')) return;
     const levelId = card.getAttribute('data-level-id');
     if (!levelId) return;
 
     this._selectedLevelId = levelId;
     this.syncState(levelId, this._settings);
     this.onSelectLevel(levelId);
+  }
+
+  _handleUnlockAll() {
+    unlockAllLevels();
+    this.syncState(this._selectedLevelId, this._settings);
   }
 
   _handleSettingsInput() {
@@ -274,6 +305,7 @@ export class Menu {
     this.btnSettings?.removeEventListener('click', this._onOpenSettings);
 
     this.btnLevelLaunch?.removeEventListener('click', this._onKeyPlay);
+    this.btnUnlockAll?.removeEventListener('click', this._onUnlockAll);
     this.btnInstructionsPlay?.removeEventListener('click', this._onKeyPlay);
     this.btnSettingsReset?.removeEventListener('click', this._onResetSettings);
 
