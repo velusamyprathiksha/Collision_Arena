@@ -18,6 +18,7 @@ export class HUD {
     this.btnReset = document.getElementById('btn-reset');
     this.btnMenu = document.getElementById('btn-menu');
     this.levelEl = document.getElementById('hud-level');
+    this.goalsEl = document.getElementById('hud-goals');
     this.targetsEl = document.getElementById('hud-targets');
     this.entitiesEl = document.getElementById('hud-entities');
     this.collisionsEl = document.getElementById('hud-collisions');
@@ -56,6 +57,13 @@ export class HUD {
 
     if (this.levelEl) {
       this.levelEl.textContent = getLevelById(state.selectedLevelId).name;
+    }
+
+    if (this.goalsEl) {
+      const total = state.goalZones?.length ?? 0;
+      const placed = state.goalsPlaced ?? 0;
+      this.goalsEl.textContent = `${placed} / ${total}`;
+      this.goalsEl.classList.toggle('hud-value--complete', total > 0 && placed === total);
     }
 
     if (this.targetsEl) {

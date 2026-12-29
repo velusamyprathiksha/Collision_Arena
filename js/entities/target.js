@@ -36,6 +36,7 @@ export class Target extends Entity {
     this.kind = preset.kind;
     this.pips = preset.pips;
     this.pushedTimer = 0;
+    this.inGoal = false;
   }
 
   /**

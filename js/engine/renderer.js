@@ -87,6 +87,7 @@ export class Renderer {
     }
 
     this._drawFloorMarkings(ctx, bounds, level.accent, time, reducedEffects);
+    this._drawGoalZones(ctx, state.goalZones ?? [], time, reducedEffects);
     this._drawBoundaries(ctx, bounds, level.accent, wallFlashes, reducedEffects);
     this._drawOuterTelemetry(ctx, bounds, level);
 
@@ -95,8 +96,13 @@ export class Renderer {
       this._drawImpactRings(ctx, impactRings);
     }
 
+    const allGoalsLocked =
+      state.goalZones?.length > 0 && state.goalsPlaced === state.goalZones.length;
+
     if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
       this._drawOverlay(ctx, bounds, state, level);
+    } else if (allGoalsLocked) {
+      this._drawAllGoalsBanner(ctx, bounds, level);
     }
 
     ctx.restore();
@@ -331,6 +337,124 @@ export class Renderer {
     ctx.restore();
   }
 
+  _drawGoalZones(ctx, zones, time, reducedEffects) {
+    if (!zones.length) return;
+
+    for (const zone of zones) {
+      const { x, y, radius, color, pips, charge, locked, pulseOffset } = zone;
+      const pulse = reducedEffects ? 0.5 : 0.5 + 0.5 * Math.sin(time * 2.6 + pulseOffset);
+      const energy = Math.min(1, 0.25 + charge * 0.75);
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft glowing destination floor pool
+      const poolRadius = radius * (locked ? 1.45 : 1.32);
+      const poolGrad = ctx.createRadialGradient(0, 0, radius * 0.12, 0, 0, poolRadius);
+      poolGrad.addColorStop(0, hexToRgba(color, locked ? 0.34 : 0.14 + pulse * 0.08 + charge * 0.14));
+      poolGrad.addColorStop(0.68, hexToRgba(color, locked ? 0.16 : 0.06 + charge * 0.08));
+      poolGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = poolGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, poolRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle dashed rotating outer dock ring
+      if (!reducedEffects) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = locked ? 18 : 8 + pulse * 6;
+      }
+
+      ctx.save();
+      ctx.rotate(reducedEffects ? 0 : time * (locked ? -0.35 : 0.45) + pulseOffset);
+      ctx.strokeStyle = hexToRgba(color, locked ? 0.92 : 0.42 + pulse * 0.2);
+      ctx.lineWidth = locked ? 2.2 : 1.5;
+      ctx.setLineDash(locked ? [] : [8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Four inward docking brackets (landing-bay feel)
+      const bracketInner = radius - 6;
+      const bracketOuter = radius + 4;
+      ctx.strokeStyle = hexToRgba(locked ? '#f8fafc' : color, locked ? 0.95 : 0.55 + pulse * 0.2);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i += 1) {
+        const a = (Math.PI / 2) * i + Math.PI / 4;
+        ctx.moveTo(Math.cos(a) * bracketInner, Math.sin(a) * bracketInner);
+        ctx.lineTo(Math.cos(a) * bracketOuter, Math.sin(a) * bracketOuter);
+      }
+      ctx.stroke();
+
+      // Charge / lock-in progress arc sweeping cleanly around the dock
+      if (charge > 0.02) {
+        ctx.strokeStyle = locked ? '#fef9c3' : '#f8fafc';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 3.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
+        ctx.stroke();
+      }
+
+      // Inner target match ring & weight-class pips
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = hexToRgba(color, 0.28 + energy * 0.35);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (pips > 0) {
+        ctx.fillStyle = hexToRgba(locked ? '#fef9c3' : color, locked ? 0.95 : 0.52 + pulse * 0.25);
+        const pipR = 2.4;
+        if (pips === 1) {
+          ctx.beginPath();
+          ctx.arc(0, 0, pipR * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          for (let i = 0; i < pips; i += 1) {
+            const a = (Math.PI * 2 * i) / pips - Math.PI / 2;
+            const d = 6.2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * d, Math.sin(a) * d, pipR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+
+  _drawAllGoalsBanner(ctx, bounds, level) {
+    const pillW = Math.min(bounds.width - 48, 300);
+    const pillH = 44;
+    const pillX = bounds.centerX - pillW / 2;
+    const pillY = bounds.top + 14;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.84)';
+    ctx.strokeStyle = hexToRgba('#22c55e', 0.72);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(
+      `ALL ${level.code} ZONES SECURED · PRESS R TO RESET`,
+      bounds.centerX,
+      pillY + pillH / 2
+    );
+    ctx.restore();
+  }
+
   _drawBoundaries(ctx, bounds, accent, wallFlashes, reducedEffects) {
     const { left, top, right, bottom, width, height } = bounds;
     const corner = Math.min(
@@ -559,10 +683,11 @@ export class Renderer {
       pips = 2,
       hitFlash = 0,
       pushedTimer = 0,
+      inGoal = false,
     } = target;
 
     const pushIntensity = Math.min(1, pushedTimer / 0.45);
-    const activeGlow = Math.max(hitFlash, pushIntensity * 0.75);
+    const activeGlow = Math.max(hitFlash, pushIntensity * 0.75, inGoal ? 0.65 : 0);
 
     ctx.save();
     ctx.translate(x, y);
@@ -572,6 +697,15 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(0, 4, radius + 1, 0, Math.PI * 2);
     ctx.fill();
+
+    // Locked-in-goal crisp highlight ring
+    if (inGoal) {
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Push-activated outer pulse halo
     if (pushIntensity > 0.02) {

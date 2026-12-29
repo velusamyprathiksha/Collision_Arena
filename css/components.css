@@ -90,6 +90,10 @@
   color: var(--color-accent);
 }
 
+.hud-value--complete {
+  color: var(--color-status-running);
+}
+
 .footer-hint {
   font-size: var(--text-sm);
   color: var(--color-text-muted);

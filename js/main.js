@@ -7,6 +7,7 @@ import { Arena } from './engine/arena.js';
 import { PhysicsWorld, stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
 import { resetEntityIds } from './entities/entity.js';
+import { createGoalZonesForLevel, updateGoalZones } from './entities/goalZone.js';
 import { Player } from './entities/player.js';
 import { createTargetsForLevel } from './entities/target.js';
 import { InputHandler } from './input/inputHandler.js';
@@ -99,8 +100,11 @@ function initApp() {
       color: level.accent,
     });
     const targets = createTargetsForLevel(bounds, level.id, player);
+    const goalZones = createGoalZonesForLevel(bounds, targets, player, level.accent);
     state.player = player;
     state.targets = targets;
+    state.goalZones = goalZones;
+    state.goalsPlaced = 0;
     state.entities = [player, ...targets];
   };
 
@@ -114,6 +118,16 @@ function initApp() {
       entity.y = Math.min(
         bounds.bottom - entity.radius,
         Math.max(bounds.top + entity.radius, entity.y)
+      );
+    }
+    for (const zone of state.goalZones) {
+      zone.x = Math.min(
+        bounds.right - zone.radius - 6,
+        Math.max(bounds.left + zone.radius + 6, zone.x)
+      );
+      zone.y = Math.min(
+        bounds.bottom - zone.radius - 6,
+        Math.max(bounds.top + zone.radius + 6, zone.y)
       );
     }
   };
@@ -242,8 +256,24 @@ function initApp() {
         state.player.recordTrail(Boolean(state.settings.reducedEffects));
       }
 
+      const goalResult = updateGoalZones(state.goalZones, state.targets, dt);
+      let hudDirty = collisions > 0;
+
       if (collisions > 0) {
         state.collisionCount += collisions;
+      }
+
+      if (goalResult.lockedCount !== state.goalsPlaced) {
+        state.goalsPlaced = goalResult.lockedCount;
+        hudDirty = true;
+      }
+
+      for (const { zone } of goalResult.justLocked) {
+        spawnImpactRing(zone.x, zone.y, 280, '#fef9c3');
+        spawnImpactRing(zone.x, zone.y, 200, zone.color);
+      }
+
+      if (hudDirty) {
         hud.update(state);
       }
     },

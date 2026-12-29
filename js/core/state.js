@@ -17,6 +17,8 @@ import { loadSettings } from './settings.js';
  *   entities: Array<import('../entities/entity.js').Entity>,
  *   player: import('../entities/player.js').Player | null,
  *   targets: Array<import('../entities/target.js').Target>,
+ *   goalZones: Array<import('../entities/goalZone.js').GoalZone>,
+ *   goalsPlaced: number,
  *   collisionCount: number,
  *   fps: number,
  * }}
@@ -30,6 +32,8 @@ export function createInitialState(overrides = {}) {
     entities: [],
     player: null,
     targets: [],
+    goalZones: [],
+    goalsPlaced: 0,
     collisionCount: 0,
     fps: 0,
   };
