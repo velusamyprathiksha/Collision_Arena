@@ -618,6 +618,39 @@
   border-radius: var(--radius-sm);
 }
 
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.legend-chip::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-chip--light::before {
+  background: #2dd4bf;
+  box-shadow: 0 0 8px rgba(45, 212, 191, 0.65);
+}
+
+.legend-chip--standard::before {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+.legend-chip--heavy::before {
+  background: #fb7185;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
+}
+
 /* Settings Panel */
 .settings-list {
   display: flex;
