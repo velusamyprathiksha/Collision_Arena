@@ -498,6 +498,11 @@ export class Renderer {
         continue;
       }
 
+      if (entity.isTarget) {
+        this._drawTarget(ctx, entity, reducedEffects);
+        continue;
+      }
+
       ctx.save();
       if (!reducedEffects) {
         ctx.shadowColor = entity.hitFlash > 0.2 ? '#f8fafc' : entity.color;
@@ -542,6 +547,109 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  _drawTarget(ctx, target, reducedEffects) {
+    const {
+      x,
+      y,
+      radius,
+      color,
+      angle = 0,
+      pips = 2,
+      hitFlash = 0,
+      pushedTimer = 0,
+    } = target;
+
+    const pushIntensity = Math.min(1, pushedTimer / 0.45);
+    const activeGlow = Math.max(hitFlash, pushIntensity * 0.75);
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Subtle grounded contact shadow beneath movable target
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+    ctx.beginPath();
+    ctx.arc(0, 4, radius + 1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Push-activated outer pulse halo
+    if (pushIntensity > 0.02) {
+      ctx.strokeStyle = hexToRgba(color, pushIntensity * 0.75);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 5 + (1 - pushIntensity) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.rotate(angle);
+
+    // Outer beveled octagonal containment shell (rotates with spin!)
+    if (!reducedEffects) {
+      ctx.shadowColor = activeGlow > 0.25 ? '#fef3c7' : color;
+      ctx.shadowBlur = 12 + activeGlow * 14;
+    }
+
+    const sides = 8;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i += 1) {
+      const a = (Math.PI * 2 * i) / sides + Math.PI / sides;
+      const px = Math.cos(a) * radius;
+      const py = Math.sin(a) * radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    const grad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(0.65, '#132036');
+    grad.addColorStop(1, '#09111f');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = activeGlow > 0.35 ? '#fef9c3' : hexToRgba(color, 0.92);
+    ctx.lineWidth = 2 + activeGlow * 1.1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Inner glowing energy ring
+    const coreRadius = radius * 0.56;
+    ctx.strokeStyle = hexToRgba(color, 0.72 + activeGlow * 0.28);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cross-grip notches so rolling/spinning is visibly clear
+    ctx.strokeStyle = hexToRgba(color, 0.55);
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i += 1) {
+      const a = (Math.PI / 2) * i;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (coreRadius + 1), Math.sin(a) * (coreRadius + 1));
+      ctx.lineTo(Math.cos(a) * (radius - 2.5), Math.sin(a) * (radius - 2.5));
+      ctx.stroke();
+    }
+
+    // Weight class indicator pips (1 = light, 2 = standard, 3 = heavy)
+    ctx.fillStyle = activeGlow > 0.3 ? '#fef9c3' : color;
+    const pipRadius = Math.max(1.8, radius * 0.095);
+    if (pips === 1) {
+      ctx.beginPath();
+      ctx.arc(0, 0, pipRadius * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      for (let i = 0; i < pips; i += 1) {
+        const a = (Math.PI * 2 * i) / pips;
+        const dist = pipRadius * 2.15;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, pipRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
   }
 
   _drawImpactRings(ctx, rings) {

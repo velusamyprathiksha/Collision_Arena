@@ -50,15 +50,51 @@ export const PHYSICS_CONFIG = Object.freeze({
 
 export const PLAYER_CONFIG = Object.freeze({
   radius: 18,
-  mass: 2.4,
-  maxSpeed: 360,
-  acceleration: 2500,
+  mass: 2.6,
+  maxSpeed: 370,
+  acceleration: 2700,
   drag: 7.5,
   restitution: 0.42,
   contactFriction: 0.22,
   trailLength: 12,
   color: '#38bdf8',
   coreColor: '#e0f2fe',
+});
+
+export const TARGET_PRESETS = Object.freeze({
+  light: Object.freeze({
+    kind: 'light',
+    label: 'Light',
+    radius: 15,
+    mass: 1.0,
+    restitution: 0.72,
+    friction: 1.35,
+    contactFriction: 0.34,
+    color: '#2dd4bf',
+    pips: 1,
+  }),
+  standard: Object.freeze({
+    kind: 'standard',
+    label: 'Standard',
+    radius: 20,
+    mass: 1.9,
+    restitution: 0.58,
+    friction: 1.85,
+    contactFriction: 0.42,
+    color: '#f59e0b',
+    pips: 2,
+  }),
+  heavy: Object.freeze({
+    kind: 'heavy',
+    label: 'Heavy',
+    radius: 26,
+    mass: 3.4,
+    restitution: 0.46,
+    friction: 2.4,
+    contactFriction: 0.5,
+    color: '#fb7185',
+    pips: 3,
+  }),
 });
 
 export const GAME_STATUS = Object.freeze({

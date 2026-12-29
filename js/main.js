@@ -6,18 +6,12 @@ import { createInitialState } from './core/state.js';
 import { Arena } from './engine/arena.js';
 import { PhysicsWorld, stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
-import { Entity, resetEntityIds } from './entities/entity.js';
+import { resetEntityIds } from './entities/entity.js';
 import { Player } from './entities/player.js';
+import { createTargetsForLevel } from './entities/target.js';
 import { InputHandler } from './input/inputHandler.js';
 import { HUD } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
-
-const LEVEL_DISC_COUNTS = Object.freeze({
-  'vector-drift': 5,
-  'orbital-pulse': 7,
-  'kinetic-core': 9,
-  'hyper-nexus': 12,
-});
 
 /**
  * Generates decorative drifting nodes shown behind the main menu.
@@ -46,46 +40,6 @@ function createAmbientNodes(width, height, accentColor) {
   }
 
   return nodes;
-}
-
-/**
- * Spawns arena physics discs distributed safely around the player.
- * @param {ReturnType<Arena['getBounds']>} bounds
- * @param {ReturnType<typeof getLevelById>} level
- * @returns {Entity[]}
- */
-function createArenaDiscs(bounds, level) {
-  const count = LEVEL_DISC_COUNTS[level.id] ?? 6;
-  const palette = [level.accent, '#818cf8', '#c084fc', '#f472b6', '#2dd4bf'];
-  const orbitRx = Math.max(60, bounds.width * 0.34);
-  const orbitRy = Math.max(50, bounds.height * 0.32);
-  const discs = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const angle = (Math.PI * 2 * i) / count + 0.3;
-    const radius = 12 + (i % 3) * 5;
-    const x = bounds.centerX + Math.cos(angle) * orbitRx;
-    const y = bounds.centerY + Math.sin(angle) * orbitRy;
-    const speed = (120 + (i % 4) * 35) * level.speedFactor;
-    const velAngle = angle + Math.PI * 0.72 + (i % 2 === 0 ? 0.3 : -0.25);
-
-    discs.push(
-      new Entity({
-        x: Math.min(bounds.right - radius - 4, Math.max(bounds.left + radius + 4, x)),
-        y: Math.min(bounds.bottom - radius - 4, Math.max(bounds.top + radius + 4, y)),
-        vx: Math.cos(velAngle) * speed,
-        vy: Math.sin(velAngle) * speed,
-        radius,
-        restitution: 0.92,
-        friction: 0.08,
-        contactFriction: 0.28,
-        angularVelocity: (i % 2 === 0 ? 1 : -1) * 1.4,
-        color: palette[i % palette.length],
-      })
-    );
-  }
-
-  return discs;
 }
 
 /**
@@ -144,9 +98,24 @@ function initApp() {
       y: bounds.centerY,
       color: level.accent,
     });
-    const discs = createArenaDiscs(bounds, level);
+    const targets = createTargetsForLevel(bounds, level.id, player);
     state.player = player;
-    state.entities = [player, ...discs];
+    state.targets = targets;
+    state.entities = [player, ...targets];
+  };
+
+  const clampEntitiesToBounds = () => {
+    const bounds = arena.getBounds();
+    for (const entity of state.entities) {
+      entity.x = Math.min(
+        bounds.right - entity.radius,
+        Math.max(bounds.left + entity.radius, entity.x)
+      );
+      entity.y = Math.min(
+        bounds.bottom - entity.radius,
+        Math.max(bounds.top + entity.radius, entity.y)
+      );
+    }
   };
 
   const applyVisualSettings = (settings) => {
@@ -173,6 +142,8 @@ function initApp() {
         canvasBounds.height,
         level.accent
       );
+    } else {
+      clampEntitiesToBounds();
     }
     renderFrame();
   });
@@ -242,6 +213,10 @@ function initApp() {
         state.player.applyMovement(moveDir, dt, level.speedFactor);
       }
 
+      for (const target of state.targets) {
+        target.update(dt);
+      }
+
       const collisions = physics.step(state.entities, arena.getBounds(), dt, {
         onWallHit: (side, x, y, impactSpeed) => {
           const intensity = Math.min(1, Math.max(0.2, impactSpeed / 260));
@@ -249,6 +224,15 @@ function initApp() {
           spawnImpactRing(x, y, impactSpeed, level.accent);
         },
         onCollision: (a, b, impactSpeed, x, y) => {
+          if (a.isPlayer && b.isTarget) {
+            b.markPushed(0.45);
+          } else if (b.isPlayer && a.isTarget) {
+            a.markPushed(0.45);
+          } else if (a.isTarget && b.isTarget) {
+            if (a.pushedTimer > 0) b.markPushed(0.3);
+            if (b.pushedTimer > 0) a.markPushed(0.3);
+          }
+
           const ringColor = a.isPlayer || b.isPlayer ? '#e0f2fe' : a.color;
           spawnImpactRing(x, y, impactSpeed, ringColor);
         },
