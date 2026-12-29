@@ -23,3 +23,8 @@ export const GAME_STATUS = Object.freeze({
   RUNNING: 'running',
   PAUSED: 'paused',
 });
+
+export const APP_SCREEN = Object.freeze({
+  MENU: 'menu',
+  ARENA: 'arena',
+});

@@ -8,9 +8,10 @@
     <link rel="stylesheet" href="./css/variables.css" />
     <link rel="stylesheet" href="./css/layout.css" />
     <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/menu.css" />
   </head>
   <body>
-    <div class="app">
+    <div class="app" id="arena-app">
       <header class="app-header">
         <div class="brand">
           <h1 class="brand-title">Collision Arena</h1>
@@ -24,11 +25,18 @@
           <button type="button" class="btn btn-secondary" id="btn-reset">
             Reset
           </button>
+          <button type="button" class="btn btn-secondary" id="btn-menu">
+            Menu
+          </button>
         </nav>
       </header>
 
       <main class="arena-wrapper">
         <section class="hud-bar" aria-label="Arena metrics">
+          <div class="hud-metric">
+            <span class="hud-label">Level</span>
+            <span class="hud-value hud-value--accent" id="hud-level">Vector Drift</span>
+          </div>
           <div class="hud-metric">
             <span class="hud-label">Entities</span>
             <span class="hud-value" id="hud-entities">0</span>
@@ -53,10 +61,284 @@
 
       <footer class="app-footer">
         <p class="footer-hint">
-          Press <kbd>Space</kbd> to start/pause · <kbd>R</kbd> to reset
+          Press <kbd>Space</kbd> to start/pause · <kbd>R</kbd> to reset · <kbd>Esc</kbd> for menu
         </p>
       </footer>
     </div>
+
+    <!-- Futuristic Main Menu -->
+    <section
+      class="menu-screen"
+      id="main-menu"
+      aria-label="Collision Arena main menu"
+    >
+      <div class="menu-shell">
+        <!-- Home View -->
+        <div class="menu-view" data-view="home">
+          <div class="menu-home-grid">
+            <div class="menu-hero">
+              <div class="menu-eyebrow">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span>Arena OS // v1.0</span>
+              </div>
+              <h2 class="menu-title">Collision<br />Arena</h2>
+              <p class="menu-tagline">
+                High-velocity kinetic simulation chamber. Select your sector,
+                calibrate your parameters, and enter the grid.
+              </p>
+              <div class="menu-selected-card">
+                <span class="menu-selected-label">Active Sector</span>
+                <span class="menu-selected-value" id="menu-selected-level">
+                  SEC-01 · Vector Drift
+                </span>
+              </div>
+            </div>
+
+            <nav class="menu-nav" aria-label="Main menu options">
+              <button
+                type="button"
+                class="menu-btn menu-btn--primary"
+                id="menu-btn-play"
+              >
+                <span class="menu-btn-index">01</span>
+                <svg
+                  class="menu-btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z" />
+                </svg>
+                <span class="menu-btn-label">Play</span>
+                <span class="menu-btn-arrow" aria-hidden="true">&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                class="menu-btn"
+                id="menu-btn-level"
+              >
+                <span class="menu-btn-index">02</span>
+                <svg
+                  class="menu-btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 12 12 17 22 12" />
+                  <polyline points="2 17 12 22 22 17" />
+                </svg>
+                <span class="menu-btn-label">Level</span>
+                <span class="menu-btn-arrow" aria-hidden="true">&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                class="menu-btn"
+                id="menu-btn-instructions"
+              >
+                <span class="menu-btn-index">03</span>
+                <svg
+                  class="menu-btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span class="menu-btn-label">Instructions</span>
+                <span class="menu-btn-arrow" aria-hidden="true">&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                class="menu-btn"
+                id="menu-btn-settings"
+              >
+                <span class="menu-btn-index">04</span>
+                <svg
+                  class="menu-btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                </svg>
+                <span class="menu-btn-label">Settings</span>
+                <span class="menu-btn-arrow" aria-hidden="true">&gt;</span>
+              </button>
+            </nav>
+          </div>
+
+          <footer class="menu-footer">
+            <span>System Status: Online</span>
+            <span id="menu-footer-difficulty">Mode: Standard</span>
+          </footer>
+        </div>
+
+        <!-- Level Select View -->
+        <div class="menu-view" data-view="level" hidden>
+          <div class="panel-header">
+            <div class="panel-heading-group">
+              <span class="panel-eyebrow">02 // Sector Selection</span>
+              <h2 class="panel-title">Select Level</h2>
+            </div>
+            <button type="button" class="btn-cyber" data-menu-back>
+              &larr; Back
+            </button>
+          </div>
+
+          <div class="level-grid" id="level-grid" role="radiogroup" aria-label="Arena levels"></div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn-cyber btn-cyber--accent" id="level-btn-launch">
+              Launch Sector
+            </button>
+          </div>
+        </div>
+
+        <!-- Instructions View -->
+        <div class="menu-view" data-view="instructions" hidden>
+          <div class="panel-header">
+            <div class="panel-heading-group">
+              <span class="panel-eyebrow">03 // Field Manual</span>
+              <h2 class="panel-title">Instructions</h2>
+            </div>
+            <button type="button" class="btn-cyber" data-menu-back>
+              &larr; Back
+            </button>
+          </div>
+
+          <div class="instructions-grid">
+            <article class="info-card">
+              <h3 class="info-card-title">Controls</h3>
+              <ul class="info-list">
+                <li><span>Start / Pause simulation</span><kbd>Space</kbd></li>
+                <li><span>Reset current arena</span><kbd>R</kbd></li>
+                <li><span>Return to menu / back</span><kbd>Esc</kbd></li>
+                <li><span>Interact with arena</span><kbd>Click</kbd></li>
+              </ul>
+            </article>
+
+            <article class="info-card">
+              <h3 class="info-card-title">Mission Briefing</h3>
+              <ul class="info-list info-list--bullets">
+                <li>Choose an arena sector from the Level menu to set speed and intensity.</li>
+                <li>Monitor entity count, total collisions, and real-time FPS in the HUD bar.</li>
+                <li>Wall and entity-to-entity impacts resolve using elastic momentum physics.</li>
+                <li>Adjust grid visibility, audio, and visual effects anytime in Settings.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn-cyber btn-cyber--accent" id="instructions-btn-play">
+              Enter Arena
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings View -->
+        <div class="menu-view" data-view="settings" hidden>
+          <div class="panel-header">
+            <div class="panel-heading-group">
+              <span class="panel-eyebrow">04 // Calibration</span>
+              <h2 class="panel-title">Settings</h2>
+            </div>
+            <button type="button" class="btn-cyber" data-menu-back>
+              &larr; Back
+            </button>
+          </div>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <label class="setting-label" for="setting-sound">Audio Effects</label>
+                <span class="setting-hint">Enable sound feedback for collisions and UI events</span>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="setting-sound" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <label class="setting-label" for="setting-volume">Master Volume</label>
+                <span class="setting-hint">Adjust global output level</span>
+              </div>
+              <div class="range-wrap">
+                <input
+                  type="range"
+                  class="range-slider"
+                  id="setting-volume"
+                  min="0"
+                  max="100"
+                  step="5"
+                />
+                <span class="range-value" id="setting-volume-value">70%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <label class="setting-label" for="setting-grid">Arena Grid</label>
+                <span class="setting-hint">Display the reference coordinate grid on the canvas</span>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="setting-grid" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <label class="setting-label" for="setting-reduced-effects">Reduced Effects</label>
+                <span class="setting-hint">Disable scanlines, blur, and glow animations</span>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="setting-reduced-effects" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <label class="setting-label" for="setting-difficulty">Physics Profile</label>
+                <span class="setting-hint">Baseline intensity preset for future simulation rounds</span>
+              </div>
+              <select class="cyber-select" id="setting-difficulty">
+                <option value="standard">Standard</option>
+                <option value="overdrive">Overdrive</option>
+                <option value="apex">Apex</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn-cyber" id="settings-btn-reset">
+              Reset Defaults
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <script type="module" src="./js/main.js"></script>
   </body>

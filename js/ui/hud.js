@@ -1,4 +1,5 @@
 import { GAME_STATUS } from '../core/config.js';
+import { getLevelById } from '../core/levels.js';
 
 /**
  * Binds DOM controls and HUD metric elements to application state.
@@ -8,23 +9,28 @@ export class HUD {
    * @param {{
    *   onToggle: () => void,
    *   onReset: () => void,
+   *   onMenu: () => void,
    * }} actions
    */
-  constructor({ onToggle, onReset }) {
+  constructor({ onToggle, onReset, onMenu }) {
     this.statusBadge = document.getElementById('status-badge');
     this.btnToggle = document.getElementById('btn-toggle');
     this.btnReset = document.getElementById('btn-reset');
+    this.btnMenu = document.getElementById('btn-menu');
+    this.levelEl = document.getElementById('hud-level');
     this.entitiesEl = document.getElementById('hud-entities');
     this.collisionsEl = document.getElementById('hud-collisions');
     this.fpsEl = document.getElementById('hud-fps');
 
     this._onToggle = onToggle;
     this._onReset = onReset;
+    this._onMenu = onMenu;
   }
 
   init() {
     this.btnToggle?.addEventListener('click', this._onToggle);
     this.btnReset?.addEventListener('click', this._onReset);
+    this.btnMenu?.addEventListener('click', this._onMenu);
   }
 
   /**
@@ -47,6 +53,10 @@ export class HUD {
       }
     }
 
+    if (this.levelEl) {
+      this.levelEl.textContent = getLevelById(state.selectedLevelId).name;
+    }
+
     if (this.entitiesEl) {
       this.entitiesEl.textContent = String(state.entities.length);
     }
@@ -63,5 +73,6 @@ export class HUD {
   destroy() {
     this.btnToggle?.removeEventListener('click', this._onToggle);
     this.btnReset?.removeEventListener('click', this._onReset);
+    this.btnMenu?.removeEventListener('click', this._onMenu);
   }
 }

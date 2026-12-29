@@ -1,7 +1,8 @@
-import { ARENA_CONFIG, GAME_STATUS } from '../core/config.js';
+import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from '../core/config.js';
+import { getLevelById } from '../core/levels.js';
 
 /**
- * Renders the arena background, grid, entities, and state overlay onto a 2D canvas.
+ * Renders the arena background, grid, ambient menu visuals, entities, and overlays.
  */
 export class Renderer {
   /**
@@ -16,18 +17,32 @@ export class Renderer {
 
   /**
    * @param {ReturnType<import('../core/state.js').createInitialState>} state
+   * @param {Array<{ x: number, y: number, radius: number, color: string }>=} ambientNodes
    */
-  render(state) {
+  render(state, ambientNodes = []) {
     const ctx = this.ctx;
     if (!ctx) return;
 
     const { width, height, dpr } = this.arena;
+    const showGrid = state.settings?.showGrid ?? true;
+    const reducedEffects = state.settings?.reducedEffects ?? false;
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     this._drawBackground(ctx, width, height);
-    this._drawGrid(ctx, width, height);
+    if (showGrid) {
+      this._drawGrid(ctx, width, height, state.screen === APP_SCREEN.ARENA);
+    } else if (state.screen === APP_SCREEN.ARENA) {
+      this._drawBorder(ctx, width, height);
+    }
+
+    if (state.screen === APP_SCREEN.MENU) {
+      this._drawAmbientNodes(ctx, ambientNodes, reducedEffects);
+      ctx.restore();
+      return;
+    }
+
     this._drawEntities(ctx, state.entities);
 
     if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
@@ -42,7 +57,7 @@ export class Renderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  _drawGrid(ctx, width, height) {
+  _drawGrid(ctx, width, height, drawBorder) {
     const step = ARENA_CONFIG.gridSize;
     ctx.strokeStyle = ARENA_CONFIG.gridColor;
     ctx.lineWidth = 1;
@@ -60,9 +75,50 @@ export class Renderer {
 
     ctx.stroke();
 
+    if (drawBorder) {
+      this._drawBorder(ctx, width, height);
+    }
+  }
+
+  _drawBorder(ctx, width, height) {
     ctx.strokeStyle = ARENA_CONFIG.borderColor;
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, width - 2, height - 2);
+  }
+
+  _drawAmbientNodes(ctx, nodes, reducedEffects) {
+    if (!nodes.length) return;
+
+    const maxLinkDist = 170;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const dx = nodes[j].x - nodes[i].x;
+        const dy = nodes[j].y - nodes[i].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < maxLinkDist) {
+          const alpha = (1 - dist / maxLinkDist) * 0.22;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    for (const node of nodes) {
+      ctx.save();
+      if (!reducedEffects) {
+        ctx.shadowColor = node.color;
+        ctx.shadowBlur = 16;
+      }
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+      ctx.fillStyle = node.color;
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   _drawEntities(ctx, entities) {
@@ -79,11 +135,12 @@ export class Renderer {
       return;
     }
 
-    let message = 'Collision Arena Ready';
+    const level = getLevelById(state.selectedLevelId);
+    let message = `${level.code} · ${level.name}`;
     let subtitle = 'Press Start or Space to run the simulation loop';
 
     if (state.status === GAME_STATUS.RUNNING && state.entities.length === 0) {
-      message = 'Arena Running';
+      message = `${level.name} Active`;
       subtitle = 'Add entities in js/main.js to populate the arena';
     } else if (state.status === GAME_STATUS.PAUSED) {
       message = 'Paused';

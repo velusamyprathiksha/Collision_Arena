@@ -11,6 +11,11 @@
   --color-accent: #38bdf8;
   --color-accent-hover: #0ea5e9;
   --color-accent-contrast: #0f172a;
+  --color-accent-2: #818cf8;
+  --color-glow-cyan: rgba(56, 189, 248, 0.35);
+  --color-glow-indigo: rgba(129, 140, 248, 0.28);
+  --color-menu-panel: rgba(11, 18, 32, 0.86);
+  --color-menu-card: rgba(15, 23, 42, 0.82);
 
   --color-status-ready: #94a3b8;
   --color-status-running: #22c55e;
@@ -30,13 +35,34 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
+  --space-8: 2rem;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
   --radius-pill: 9999px;
 
+  /* Futuristic geometry */
+  --clip-chamfer-sm: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
+  --clip-chamfer-md: polygon(
+    16px 0,
+    100% 0,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    0 100%,
+    0 16px
+  );
+
   /* Elevation & motion */
   --shadow-stage: 0 12px 32px rgba(2, 6, 23, 0.45);
+  --shadow-neon: 0 0 28px rgba(56, 189, 248, 0.22);
   --transition-fast: 150ms ease;
+  --transition-med: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }

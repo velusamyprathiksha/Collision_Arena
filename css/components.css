@@ -86,6 +86,10 @@
   color: var(--color-text);
 }
 
+.hud-value--accent {
+  color: var(--color-accent);
+}
+
 .footer-hint {
   font-size: var(--text-sm);
   color: var(--color-text-muted);

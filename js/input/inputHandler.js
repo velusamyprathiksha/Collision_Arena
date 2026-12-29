@@ -7,7 +7,9 @@ export class InputHandler {
    * @param {{
    *   onToggle?: () => void,
    *   onReset?: () => void,
+   *   onEscape?: () => void,
    *   onPointerDown?: (pos: { x: number, y: number }) => void,
+   *   shouldHandleGameplayKeys?: () => boolean,
    * }} handlers
    */
   constructor(target, handlers = {}) {
@@ -31,6 +33,14 @@ export class InputHandler {
     if (event.repeat) return;
 
     this.keysDown.add(event.code);
+
+    if (event.code === 'Escape') {
+      this.handlers.onEscape?.();
+      return;
+    }
+
+    const canHandleGameplay = this.handlers.shouldHandleGameplayKeys?.() ?? true;
+    if (!canHandleGameplay) return;
 
     if (event.code === 'Space') {
       event.preventDefault();
