@@ -37,6 +37,7 @@ export class Renderer {
    *   time?: number,
    *   wallFlashes?: { top: number, right: number, bottom: number, left: number },
    *   impactRings?: Array<{ x: number, y: number, radius: number, maxRadius: number, alpha: number, color: string }>,
+   *   particles?: Array<{ x: number, y: number, radius: number, alpha: number, color: string }>,
    *   scorePopups?: Array<{ x: number, y: number, text: string, subtext?: string, alpha: number, color: string }>,
    * }=} extras
    */
@@ -51,6 +52,7 @@ export class Renderer {
     const ambientNodes = extras.ambientNodes ?? [];
     const time = extras.time ?? 0;
     const impactRings = extras.impactRings ?? [];
+    const particles = extras.particles ?? [];
     const scorePopups = extras.scorePopups ?? [];
     const wallFlashes = extras.wallFlashes ?? {
       top: 0,
@@ -107,9 +109,12 @@ export class Renderer {
     this._drawBoundaries(ctx, bounds, level.accent, wallFlashes, reducedEffects);
     this._drawOuterTelemetry(ctx, bounds, level);
 
-    this._drawEntities(ctx, state.entities, reducedEffects);
+    this._drawEntities(ctx, state.entities, reducedEffects, time);
     if (!reducedEffects && impactRings.length > 0) {
       this._drawImpactRings(ctx, impactRings);
+    }
+    if (!reducedEffects && particles.length > 0) {
+      this._drawParticles(ctx, particles);
     }
     if (scorePopups.length > 0) {
       this._drawScorePopups(ctx, scorePopups, reducedEffects);
@@ -692,7 +697,7 @@ export class Renderer {
     }
   }
 
-  _drawEntities(ctx, entities, reducedEffects) {
+  _drawEntities(ctx, entities, reducedEffects, time = 0) {
     for (const entity of entities) {
       if (entity.isPlayer) {
         this._drawPlayer(ctx, entity, reducedEffects);
@@ -700,7 +705,7 @@ export class Renderer {
       }
 
       if (entity.isTarget) {
-        this._drawTarget(ctx, entity, reducedEffects);
+        this._drawTarget(ctx, entity, reducedEffects, time);
         continue;
       }
 
@@ -760,7 +765,7 @@ export class Renderer {
     }
   }
 
-  _drawTarget(ctx, target, reducedEffects) {
+  _drawTarget(ctx, target, reducedEffects, time = 0) {
     const {
       x,
       y,
@@ -775,9 +780,22 @@ export class Renderer {
 
     const pushIntensity = Math.min(1, pushedTimer / 0.45);
     const activeGlow = Math.max(hitFlash, pushIntensity * 0.75, inGoal ? 0.65 : 0);
+    const auraPulse = reducedEffects ? 0.5 : 0.5 + 0.5 * Math.sin(time * 3.4 + (target.id ?? 0));
 
     ctx.save();
     ctx.translate(x, y);
+
+    // Soft glowing outer aura around movable targets
+    if (!reducedEffects) {
+      const auraR = radius * (1.55 + auraPulse * 0.2 + activeGlow * 0.25);
+      const auraGrad = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, auraR);
+      auraGrad.addColorStop(0, hexToRgba(color, 0.22 + activeGlow * 0.22));
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Subtle grounded contact shadow beneath movable target
     ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
@@ -1019,6 +1037,20 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawParticles(ctx, particles) {
+    ctx.save();
+    for (const p of particles) {
+      const alpha = Math.max(0, Math.min(1, p.alpha));
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = hexToRgba(p.color, alpha);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.8, p.radius), 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }

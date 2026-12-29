@@ -73,6 +73,7 @@ function initApp() {
   let lastAmbientTime = 0;
   let arenaTime = 0;
   let impactRings = [];
+  let particles = [];
   let scorePopups = [];
   const wallFlashes = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -82,8 +83,27 @@ function initApp() {
     wallFlashes.bottom = 0;
     wallFlashes.left = 0;
     impactRings = [];
+    particles = [];
     scorePopups = [];
     physics.reset();
+  };
+
+  const spawnParticles = (x, y, color, count = 8, baseSpeed = 140) => {
+    if (state.settings.reducedEffects) return;
+    for (let i = 0; i < count; i += 1) {
+      if (particles.length >= 90) particles.shift();
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+      const speed = baseSpeed * (0.55 + Math.random() * 0.75);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 2 + Math.random() * 2.2,
+        alpha: 0.95,
+        color,
+      });
+    }
   };
 
   const spawnScorePopup = (x, y, text, color, subtext = '') => {
@@ -174,6 +194,7 @@ function initApp() {
       time: arenaTime,
       wallFlashes,
       impactRings,
+      particles,
       scorePopups,
     });
   };
@@ -252,6 +273,21 @@ function initApp() {
         }
       }
 
+      // Animate & expire collision particles.
+      const particleDrag = Math.exp(-4.2 * dt);
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= particleDrag;
+        p.vy *= particleDrag;
+        p.radius *= 1 - Math.min(0.5, dt * 1.4);
+        p.alpha -= dt * 2.1;
+        if (p.alpha <= 0.03 || p.radius <= 0.5) {
+          particles.splice(i, 1);
+        }
+      }
+
       // Animate & expire floating score popups.
       for (let i = scorePopups.length - 1; i >= 0; i -= 1) {
         const popup = scorePopups[i];
@@ -298,6 +334,9 @@ function initApp() {
           const intensity = Math.min(1, Math.max(0.2, impactSpeed / 260));
           wallFlashes[side] = Math.max(wallFlashes[side], intensity);
           spawnImpactRing(x, y, impactSpeed, level.accent);
+          if (impactSpeed > 65) {
+            spawnParticles(x, y, level.accent, 6, Math.min(180, impactSpeed * 0.55));
+          }
           sound.playWallHit(impactSpeed);
         },
         onCollision: (a, b, impactSpeed, x, y) => {
@@ -312,6 +351,9 @@ function initApp() {
 
           const ringColor = a.isPlayer || b.isPlayer ? '#e0f2fe' : a.color;
           spawnImpactRing(x, y, impactSpeed, ringColor);
+          if (impactSpeed > 50) {
+            spawnParticles(x, y, ringColor, 9, Math.min(220, impactSpeed * 0.65));
+          }
           sound.playCollision(impactSpeed, Boolean(a.isPlayer || b.isPlayer));
         },
       });
@@ -334,6 +376,7 @@ function initApp() {
       for (const { zone, target } of goalResult.justLocked) {
         spawnImpactRing(zone.x, zone.y, 280, '#fef9c3');
         spawnImpactRing(zone.x, zone.y, 200, zone.color);
+        spawnParticles(zone.x, zone.y, zone.color, 14, 190);
         sound.playGoalLock();
 
         const award = scoring.awardZoneLock(zone, target, state.selectedLevelId);
@@ -523,7 +566,10 @@ function initApp() {
       if (state.screen === APP_SCREEN.MENU) {
         startAmbientLoop();
       } else {
-        if (nextSettings.reducedEffects) impactRings = [];
+        if (nextSettings.reducedEffects) {
+          impactRings = [];
+          particles = [];
+        }
         if (state.status === GAME_STATUS.PLAYING && nextSettings.soundEnabled) {
           sound.startMusic();
         }
