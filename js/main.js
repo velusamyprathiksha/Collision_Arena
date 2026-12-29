@@ -282,6 +282,10 @@ function initApp() {
         state.player.applyMovement(moveDir, dt, level.speedFactor);
       }
 
+      for (const obstacle of state.obstacles) {
+        obstacle.update?.(dt);
+      }
+
       for (const target of state.targets) {
         target.update(dt);
       }

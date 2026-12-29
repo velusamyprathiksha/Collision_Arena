@@ -37,46 +37,131 @@ export class Obstacle extends Entity {
 }
 
 /**
- * Creates fixed obstacles for levels that include them.
- * Level 2 ('orbital-pulse') places 3 tactical pillars creating rebound lanes
- * while keeping clear spacing from the player, targets, and goal zones.
+ * Shifting (kinematic) arena barrier that patrols smoothly along a linear track.
+ * Has infinite mass so it cannot be pushed, while imparting its velocity on impact.
+ */
+export class MovingObstacle extends Obstacle {
+  /**
+   * @param {{
+   *   startX: number,
+   *   startY: number,
+   *   endX: number,
+   *   endY: number,
+   *   radius?: number,
+   *   speed?: number,
+   *   phase?: number,
+   *   color?: string,
+   * }} options
+   */
+  constructor({
+    startX,
+    startY,
+    endX,
+    endY,
+    radius = 18,
+    speed = 1.4,
+    phase = 0,
+    color = '#a855f7',
+  }) {
+    const initialT = 0.5 + 0.5 * Math.sin(phase);
+    super({
+      x: startX + (endX - startX) * initialT,
+      y: startY + (endY - startY) * initialT,
+      radius,
+      restitution: 0.92,
+      color,
+    });
+
+    this.isMovingObstacle = true;
+    this.startX = startX;
+    this.startY = startY;
+    this.endX = endX;
+    this.endY = endY;
+    this.speed = speed;
+    this.phase = phase;
+    this._time = 0;
+  }
+
+  /**
+   * Advances the barrier along its patrol track and updates instantaneous velocity.
+   * @param {number} dt
+   */
+  update(dt) {
+    if (dt <= 0) return;
+    this._time += dt;
+
+    const prevX = this.x;
+    const prevY = this.y;
+    const t = 0.5 + 0.5 * Math.sin(this._time * this.speed + this.phase);
+
+    this.x = this.startX + (this.endX - this.startX) * t;
+    this.y = this.startY + (this.endY - this.startY) * t;
+    this.vx = (this.x - prevX) / dt;
+    this.vy = (this.y - prevY) / dt;
+  }
+}
+
+/**
+ * Creates fixed and shifting obstacles for levels that include them.
+ * Level 2 ('orbital-pulse') places 2 fixed pillars and 2 shifting barriers
+ * creating dynamic timing lanes without blocking spawns.
  *
  * @param {{ left: number, top: number, right: number, bottom: number, width: number, height: number, centerX: number, centerY: number }} bounds
  * @param {string} levelId
  * @param {string=} accentColor
- * @returns {Obstacle[]}
+ * @returns {Array<Obstacle | MovingObstacle>}
  */
 export function createObstaclesForLevel(bounds, levelId, accentColor = '#818cf8') {
   if (levelId !== 'orbital-pulse') {
     return [];
   }
 
-  const pillarRadius = Math.max(18, Math.min(26, Math.round(Math.min(bounds.width, bounds.height) * 0.048)));
-  const offsetX = Math.max(85, bounds.width * 0.19);
-  const offsetY = Math.max(68, bounds.height * 0.23);
+  const pillarRadius = Math.max(
+    18,
+    Math.min(24, Math.round(Math.min(bounds.width, bounds.height) * 0.045))
+  );
+  const offsetX = Math.max(85, bounds.width * 0.22);
+  const offsetY = Math.max(68, bounds.height * 0.24);
+
+  const shiftRadius = Math.max(15, pillarRadius - 4);
+  const laneSpanY = Math.max(48, bounds.height * 0.22);
 
   return [
-    // Upper-left tactical bumper
+    // Fixed upper-left tactical pillar
     new Obstacle({
       x: bounds.centerX - offsetX,
       y: bounds.centerY - offsetY,
       radius: pillarRadius,
       color: accentColor,
     }),
-    // Lower-right tactical bumper
+    // Fixed lower-right tactical pillar
     new Obstacle({
       x: bounds.centerX + offsetX,
       y: bounds.centerY + offsetY,
       radius: pillarRadius,
       color: accentColor,
     }),
-    // Center-top / center-bottom divider posts? Keep center clear for player spawn,
-    // place a third smaller bumper on the lower-left / upper-right diagonal or center-top.
-    new Obstacle({
-      x: bounds.centerX,
-      y: bounds.top + Math.max(pillarRadius + 36, bounds.height * 0.2),
-      radius: Math.max(16, pillarRadius - 4),
-      color: accentColor,
+    // Shifting barrier patrolling the left-mid vertical lane
+    new MovingObstacle({
+      startX: bounds.centerX - Math.max(58, bounds.width * 0.13),
+      startY: bounds.centerY - laneSpanY,
+      endX: bounds.centerX - Math.max(58, bounds.width * 0.13),
+      endY: bounds.centerY + laneSpanY,
+      radius: shiftRadius,
+      speed: 1.55,
+      phase: 0,
+      color: '#c084fc',
+    }),
+    // Shifting barrier patrolling the right-mid vertical lane (anti-phase)
+    new MovingObstacle({
+      startX: bounds.centerX + Math.max(58, bounds.width * 0.13),
+      startY: bounds.centerY - laneSpanY,
+      endX: bounds.centerX + Math.max(58, bounds.width * 0.13),
+      endY: bounds.centerY + laneSpanY,
+      radius: shiftRadius,
+      speed: 1.55,
+      phase: Math.PI,
+      color: '#c084fc',
     }),
   ];
 }

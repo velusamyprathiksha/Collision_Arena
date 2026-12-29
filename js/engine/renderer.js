@@ -89,6 +89,7 @@ export class Renderer {
     }
 
     this._drawFloorMarkings(ctx, bounds, level.accent, time, reducedEffects);
+    this._drawObstacleTracks(ctx, state.obstacles ?? [], reducedEffects);
     if (
       state.goalZones?.length === 1 &&
       state.targets?.length === 1 &&
@@ -703,6 +704,11 @@ export class Renderer {
         continue;
       }
 
+      if (entity.isMovingObstacle) {
+        this._drawMovingObstacle(ctx, entity, reducedEffects);
+        continue;
+      }
+
       if (entity.isObstacle) {
         this._drawObstacle(ctx, entity, reducedEffects);
         continue;
@@ -863,6 +869,76 @@ export class Renderer {
         ctx.fill();
       }
     }
+
+    ctx.restore();
+  }
+
+  _drawObstacleTracks(ctx, obstacles, reducedEffects) {
+    for (const obs of obstacles) {
+      if (!obs.isMovingObstacle) continue;
+
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(obs.color, 0.28);
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(obs.startX, obs.startY);
+      ctx.lineTo(obs.endX, obs.endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Endpoint anchor nodes
+      ctx.fillStyle = hexToRgba(obs.color, reducedEffects ? 0.5 : 0.72);
+      for (const [ex, ey] of [
+        [obs.startX, obs.startY],
+        [obs.endX, obs.endY],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawMovingObstacle(ctx, obstacle, reducedEffects) {
+    const { x, y, radius, color, hitFlash = 0 } = obstacle;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+    ctx.beginPath();
+    ctx.arc(0, 4, radius + 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!reducedEffects) {
+      ctx.shadowColor = hitFlash > 0.25 ? '#f8fafc' : color;
+      ctx.shadowBlur = 14 + hitFlash * 12;
+    }
+
+    const grad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+    grad.addColorStop(0, '#f3e8ff');
+    grad.addColorStop(0.35, color);
+    grad.addColorStop(1, '#1e1b4b');
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = hitFlash > 0.25 ? '#ffffff' : '#e9d5ff';
+    ctx.lineWidth = 2 + hitFlash * 1.2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Inner kinetic ring
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
 
     ctx.restore();
   }
