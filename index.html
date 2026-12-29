@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collision Arena</title>
+    <link rel="stylesheet" href="./css/reset.css" />
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="brand">
+          <h1 class="brand-title">Collision Arena</h1>
+          <span class="status-badge" id="status-badge" data-state="ready">Ready</span>
+        </div>
+
+        <nav class="header-controls" aria-label="Arena controls">
+          <button type="button" class="btn btn-primary" id="btn-toggle">
+            Start
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-reset">
+            Reset
+          </button>
+        </nav>
+      </header>
+
+      <main class="arena-wrapper">
+        <section class="hud-bar" aria-label="Arena metrics">
+          <div class="hud-metric">
+            <span class="hud-label">Entities</span>
+            <span class="hud-value" id="hud-entities">0</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">Collisions</span>
+            <span class="hud-value" id="hud-collisions">0</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">FPS</span>
+            <span class="hud-value" id="hud-fps">0</span>
+          </div>
+        </section>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas
+            id="arena-canvas"
+            aria-label="Collision Arena canvas"
+          ></canvas>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <p class="footer-hint">
+          Press <kbd>Space</kbd> to start/pause · <kbd>R</kbd> to reset
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
