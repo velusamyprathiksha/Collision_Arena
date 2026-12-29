@@ -112,6 +112,64 @@ export class MovingObstacle extends Obstacle {
  * @returns {Array<Obstacle | MovingObstacle>}
  */
 export function createObstaclesForLevel(bounds, levelId, accentColor = '#818cf8') {
+  if (levelId === 'kinetic-core') {
+    const shiftRadius = Math.max(
+      14,
+      Math.min(20, Math.round(Math.min(bounds.width, bounds.height) * 0.038))
+    );
+    const laneX = Math.max(70, bounds.width * 0.16);
+    const spanY = Math.max(46, bounds.height * 0.25);
+    const spanX = Math.max(68, bounds.width * 0.22);
+    const laneY = Math.max(48, bounds.height * 0.2);
+
+    return [
+      // Left vertical sweeper
+      new MovingObstacle({
+        startX: bounds.centerX - laneX,
+        startY: bounds.centerY - spanY,
+        endX: bounds.centerX - laneX,
+        endY: bounds.centerY + spanY,
+        radius: shiftRadius,
+        speed: 1.85,
+        phase: 0,
+        color: accentColor,
+      }),
+      // Right vertical sweeper (anti-phase)
+      new MovingObstacle({
+        startX: bounds.centerX + laneX,
+        startY: bounds.centerY - spanY,
+        endX: bounds.centerX + laneX,
+        endY: bounds.centerY + spanY,
+        radius: shiftRadius,
+        speed: 1.85,
+        phase: Math.PI,
+        color: accentColor,
+      }),
+      // Upper horizontal sweeper
+      new MovingObstacle({
+        startX: bounds.centerX - spanX,
+        startY: bounds.centerY - laneY,
+        endX: bounds.centerX + spanX,
+        endY: bounds.centerY - laneY,
+        radius: shiftRadius,
+        speed: 1.65,
+        phase: Math.PI / 2,
+        color: '#f472b6',
+      }),
+      // Lower horizontal sweeper (anti-phase)
+      new MovingObstacle({
+        startX: bounds.centerX - spanX,
+        startY: bounds.centerY + laneY,
+        endX: bounds.centerX + spanX,
+        endY: bounds.centerY + laneY,
+        radius: shiftRadius,
+        speed: 1.65,
+        phase: (Math.PI * 3) / 2,
+        color: '#f472b6',
+      }),
+    ];
+  }
+
   if (levelId !== 'orbital-pulse') {
     return [];
   }
