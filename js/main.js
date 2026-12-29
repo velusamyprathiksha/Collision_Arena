@@ -9,6 +9,7 @@ import { PhysicsWorld, stepPhysics } from './engine/physics.js';
 import { Renderer } from './engine/renderer.js';
 import { resetEntityIds } from './entities/entity.js';
 import { createGoalZonesForLevel, updateGoalZones } from './entities/goalZone.js';
+import { createObstaclesForLevel } from './entities/obstacle.js';
 import { Player } from './entities/player.js';
 import { createTargetsForLevel } from './entities/target.js';
 import { InputHandler } from './input/inputHandler.js';
@@ -124,12 +125,14 @@ function initApp() {
       player.facingAngle = 0;
     }
     const targets = createTargetsForLevel(bounds, level.id, player);
+    const obstacles = createObstaclesForLevel(bounds, level.id, level.accent);
     const goalZones = createGoalZonesForLevel(bounds, targets, player, level.accent);
     state.player = player;
     state.targets = targets;
+    state.obstacles = obstacles;
     state.goalZones = goalZones;
     state.goalsPlaced = 0;
-    state.entities = [player, ...targets];
+    state.entities = [player, ...obstacles, ...targets];
   };
 
   const clampEntitiesToBounds = () => {

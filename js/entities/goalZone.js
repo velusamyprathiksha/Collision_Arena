@@ -79,6 +79,42 @@ export function createGoalZonesForLevel(bounds, targets, player, fallbackAccent 
     return zones;
   }
 
+  // Two-target layout (Level 2): place two matching goal zones in opposite corners.
+  if (count === 2) {
+    const cornerMarginX = Math.max(66, Math.min(96, bounds.width * 0.12));
+    const cornerMarginY = Math.max(62, Math.min(84, bounds.height * 0.16));
+    const slots = [
+      { x: bounds.right - cornerMarginX, y: bounds.top + cornerMarginY },
+      { x: bounds.left + cornerMarginX, y: bounds.bottom - cornerMarginY },
+    ];
+
+    for (let i = 0; i < 2; i += 1) {
+      const target = targets[i];
+      const preset = TARGET_PRESETS[target.kind];
+      const radius = (preset ? preset.radius : target.radius) + 14;
+      const gx = Math.min(
+        bounds.right - radius - 14,
+        Math.max(bounds.left + radius + 14, slots[i].x)
+      );
+      const gy = Math.min(
+        bounds.bottom - radius - 14,
+        Math.max(bounds.top + radius + 14, slots[i].y)
+      );
+
+      zones.push(
+        new GoalZone({
+          x: gx,
+          y: gy,
+          kind: target.kind,
+          radius,
+          color: preset ? preset.color : fallbackAccent,
+          pulseOffset: i * 1.4,
+        })
+      );
+    }
+    return zones;
+  }
+
   // Build candidate anchor points around the arena perimeter (corners & edges).
   const marginX = Math.max(66, Math.min(92, bounds.width * 0.1));
   const marginY = Math.max(62, Math.min(82, bounds.height * 0.14));

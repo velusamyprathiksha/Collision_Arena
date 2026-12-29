@@ -18,11 +18,11 @@ export const LEVELS = Object.freeze([
     code: 'SEC-02',
     name: 'Orbital Pulse',
     difficulty: 'Standard',
-    density: 'Medium',
+    density: '2 Targets · Obstacles',
     speedFactor: 1.25,
     timeLimit: 80,
     accent: '#818cf8',
-    description: 'Balanced high-elasticity chamber built for chain collisions.',
+    description: 'Two target cores, two goal zones, and fixed containment pillars.',
   }),
   Object.freeze({
     id: 'kinetic-core',

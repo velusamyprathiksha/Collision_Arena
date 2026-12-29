@@ -60,7 +60,7 @@ export class Target extends Entity {
 
 const LEVEL_TARGET_LAYOUTS = Object.freeze({
   'vector-drift': ['standard'],
-  'orbital-pulse': ['light', 'standard', 'heavy', 'light', 'standard', 'light', 'heavy'],
+  'orbital-pulse': ['light', 'standard'],
   'kinetic-core': ['standard', 'light', 'heavy', 'standard', 'light', 'heavy', 'light', 'standard'],
   'hyper-nexus': [
     'heavy',
@@ -100,6 +100,31 @@ export function createTargetsForLevel(bounds, levelId, player) {
     );
     const y = bounds.centerY;
     targets.push(new Target({ x, y, kind }));
+    return targets;
+  }
+
+  // Level 2: two targets placed symmetrically on opposite sides of the player.
+  if (kinds.length === 2) {
+    const spreadX = Math.max(85, bounds.width * 0.22);
+    const spreadY = Math.max(48, bounds.height * 0.16);
+    const positions = [
+      { x: bounds.centerX - spreadX, y: bounds.centerY + spreadY },
+      { x: bounds.centerX + spreadX, y: bounds.centerY - spreadY },
+    ];
+
+    for (let i = 0; i < 2; i += 1) {
+      const kind = kinds[i];
+      const preset = TARGET_PRESETS[kind] ?? TARGET_PRESETS.standard;
+      const x = Math.min(
+        bounds.right - preset.radius - 20,
+        Math.max(bounds.left + preset.radius + 20, positions[i].x)
+      );
+      const y = Math.min(
+        bounds.bottom - preset.radius - 20,
+        Math.max(bounds.top + preset.radius + 20, positions[i].y)
+      );
+      targets.push(new Target({ x, y, kind }));
+    }
     return targets;
   }
 

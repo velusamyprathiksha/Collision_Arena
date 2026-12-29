@@ -703,6 +703,11 @@ export class Renderer {
         continue;
       }
 
+      if (entity.isObstacle) {
+        this._drawObstacle(ctx, entity, reducedEffects);
+        continue;
+      }
+
       ctx.save();
       if (!reducedEffects) {
         ctx.shadowColor = entity.hitFlash > 0.2 ? '#f8fafc' : entity.color;
@@ -858,6 +863,74 @@ export class Renderer {
         ctx.fill();
       }
     }
+
+    ctx.restore();
+  }
+
+  _drawObstacle(ctx, obstacle, reducedEffects) {
+    const { x, y, radius, color, hitFlash = 0 } = obstacle;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Grounded shadow beneath fixed pylon
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+    ctx.beginPath();
+    ctx.arc(0, 4, radius + 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!reducedEffects && hitFlash > 0.05) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16 * hitFlash;
+    }
+
+    // Armored metallic body
+    const grad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+    grad.addColorStop(0, '#475569');
+    grad.addColorStop(0.55, '#1e293b');
+    grad.addColorStop(1, '#090f1d');
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Outer containment rim (brightens on impact)
+    ctx.strokeStyle = hitFlash > 0.25 ? '#e0f2fe' : hexToRgba(color, 0.72);
+    ctx.lineWidth = 2.4 + hitFlash * 1.4;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Inner hexagonal bolt / pylon core
+    const innerR = radius * 0.46;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i += 1) {
+      const a = (Math.PI * 2 * i) / 6;
+      const px = Math.cos(a) * innerR;
+      const py = Math.sin(a) * innerR;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = hexToRgba(color, 0.55);
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Cross-bracing spokes
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.72, 0);
+    ctx.lineTo(-innerR, 0);
+    ctx.moveTo(innerR, 0);
+    ctx.lineTo(radius * 0.72, 0);
+    ctx.moveTo(0, -radius * 0.72);
+    ctx.lineTo(0, -innerR);
+    ctx.moveTo(0, innerR);
+    ctx.lineTo(0, radius * 0.72);
+    ctx.stroke();
 
     ctx.restore();
   }
