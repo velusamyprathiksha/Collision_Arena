@@ -459,8 +459,10 @@ export class Renderer {
     );
     ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
     ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const secs = Math.max(0, Math.floor(state.elapsedTime ?? 0));
+    const timeStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     ctx.fillText(
-      `SCORE ${state.score} · BEST ${state.bestScore} · PRESS R TO RESET`,
+      `SCORE ${state.score} · TIME ${timeStr} · BEST ${state.bestScore}`,
       bounds.centerX,
       pillY + 37
     );

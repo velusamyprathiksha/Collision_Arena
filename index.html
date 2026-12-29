@@ -32,39 +32,55 @@
       </header>
 
       <main class="arena-wrapper">
-        <section class="hud-bar" aria-label="Arena metrics">
-          <div class="hud-metric">
+        <section class="hud-bar" id="hud-bar" aria-label="Game HUD">
+          <div class="hud-card hud-card--level">
             <span class="hud-label">Level</span>
-            <span class="hud-value hud-value--accent" id="hud-level">Vector Drift</span>
+            <span class="hud-value hud-value--accent" id="hud-level">SEC-01 · Vector Drift</span>
           </div>
-          <div class="hud-metric">
-            <span class="hud-label">Score</span>
-            <span class="hud-value hud-value--accent" id="hud-score">0</span>
-            <span class="hud-combo" id="hud-combo" hidden>x1</span>
+
+          <div class="hud-card hud-card--score">
+            <div class="hud-card-head">
+              <span class="hud-label">Score</span>
+              <span class="hud-sublabel">Best <strong id="hud-best">0</strong></span>
+            </div>
+            <div class="hud-score-row">
+              <span class="hud-value hud-value--lg" id="hud-score">0</span>
+              <span class="hud-combo" id="hud-combo" hidden>x1.0</span>
+            </div>
           </div>
-          <div class="hud-metric">
-            <span class="hud-label">Best</span>
-            <span class="hud-value" id="hud-best">0</span>
+
+          <div class="hud-card hud-card--timer">
+            <span class="hud-label">Timer</span>
+            <span class="hud-value hud-value--lg" id="hud-timer">00:00</span>
           </div>
-          <div class="hud-metric">
-            <span class="hud-label">Goals</span>
-            <span class="hud-value" id="hud-goals">0 / 0</span>
+
+          <div class="hud-card hud-card--progress">
+            <div class="hud-card-head">
+              <span class="hud-label">Target Progress</span>
+              <span class="hud-value hud-value--sm" id="hud-goals">0 / 0</span>
+            </div>
+            <div
+              class="hud-progress-track"
+              role="progressbar"
+              aria-label="Target placement progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              id="hud-progress-track"
+            >
+              <div class="hud-progress-fill" id="hud-progress-fill"></div>
+            </div>
           </div>
-          <div class="hud-metric">
-            <span class="hud-label">Targets</span>
-            <span class="hud-value" id="hud-targets">0</span>
-          </div>
-          <div class="hud-metric">
-            <span class="hud-label">Entities</span>
-            <span class="hud-value" id="hud-entities">0</span>
-          </div>
-          <div class="hud-metric">
-            <span class="hud-label">Collisions</span>
-            <span class="hud-value" id="hud-collisions">0</span>
-          </div>
-          <div class="hud-metric">
-            <span class="hud-label">FPS</span>
-            <span class="hud-value" id="hud-fps">0</span>
+
+          <div class="hud-card hud-card--meta">
+            <div class="hud-mini-row">
+              <span class="hud-label">Hits</span>
+              <span class="hud-value hud-value--sm" id="hud-collisions">0</span>
+            </div>
+            <div class="hud-mini-row">
+              <span class="hud-label">FPS</span>
+              <span class="hud-value hud-value--sm" id="hud-fps">0</span>
+            </div>
           </div>
         </section>
 

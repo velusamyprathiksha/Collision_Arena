@@ -256,6 +256,14 @@ function initApp() {
         hudDirty = true;
       }
 
+      if (!state.roundComplete) {
+        const prevSec = Math.floor(state.elapsedTime);
+        state.elapsedTime += dt;
+        if (Math.floor(state.elapsedTime) !== prevSec) {
+          hudDirty = true;
+        }
+      }
+
       const level = getLevelById(state.selectedLevelId);
       if (state.player) {
         const moveDir = input.getMovementVector();
@@ -318,6 +326,11 @@ function initApp() {
       }
 
       if (goalResult.allLocked) {
+        if (!state.roundComplete) {
+          state.roundComplete = true;
+          hudDirty = true;
+        }
+
         const bonus = scoring.awardSectorBonus(state.selectedLevelId);
         if (bonus) {
           state.score = scoring.score;
@@ -356,6 +369,8 @@ function initApp() {
     state.score = 0;
     state.bestScore = scoring.bestScore;
     state.combo = 1;
+    state.elapsedTime = 0;
+    state.roundComplete = false;
     state.collisionCount = 0;
     appRoot.classList.remove('is-menu-open');
     menu.close();

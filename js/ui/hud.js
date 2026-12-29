@@ -2,7 +2,19 @@ import { GAME_STATUS } from '../core/config.js';
 import { getLevelById } from '../core/levels.js';
 
 /**
- * Binds DOM controls and HUD metric elements to application state.
+ * Formats elapsed seconds as MM:SS (e.g., "01:42").
+ * @param {number} seconds
+ * @returns {string}
+ */
+export function formatTime(seconds) {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+/**
+ * Binds DOM controls and Game HUD elements (score, timer, level, target progress).
  */
 export class HUD {
   /**
@@ -13,17 +25,20 @@ export class HUD {
    * }} actions
    */
   constructor({ onToggle, onReset, onMenu }) {
+    this.hudBar = document.getElementById('hud-bar');
     this.statusBadge = document.getElementById('status-badge');
     this.btnToggle = document.getElementById('btn-toggle');
     this.btnReset = document.getElementById('btn-reset');
     this.btnMenu = document.getElementById('btn-menu');
+
     this.levelEl = document.getElementById('hud-level');
     this.scoreEl = document.getElementById('hud-score');
     this.comboEl = document.getElementById('hud-combo');
     this.bestEl = document.getElementById('hud-best');
+    this.timerEl = document.getElementById('hud-timer');
     this.goalsEl = document.getElementById('hud-goals');
-    this.targetsEl = document.getElementById('hud-targets');
-    this.entitiesEl = document.getElementById('hud-entities');
+    this.progressTrackEl = document.getElementById('hud-progress-track');
+    this.progressFillEl = document.getElementById('hud-progress-fill');
     this.collisionsEl = document.getElementById('hud-collisions');
     this.fpsEl = document.getElementById('hud-fps');
 
@@ -42,10 +57,22 @@ export class HUD {
    * @param {ReturnType<import('../core/state.js').createInitialState>} state
    */
   update(state) {
+    const level = getLevelById(state.selectedLevelId);
+    const total = state.goalZones?.length ?? 0;
+    const placed = state.goalsPlaced ?? 0;
+    const isComplete = total > 0 && placed === total;
+    const pct = total > 0 ? Math.round((placed / total) * 100) : 0;
+
+    if (this.hudBar) {
+      this.hudBar.style.setProperty('--hud-accent', level.accent);
+    }
+
     if (this.statusBadge) {
-      this.statusBadge.dataset.state = state.status;
+      const displayStatus =
+        isComplete && state.status === GAME_STATUS.RUNNING ? 'secured' : state.status;
+      this.statusBadge.dataset.state = displayStatus;
       this.statusBadge.textContent =
-        state.status.charAt(0).toUpperCase() + state.status.slice(1);
+        displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1);
     }
 
     if (this.btnToggle) {
@@ -59,7 +86,7 @@ export class HUD {
     }
 
     if (this.levelEl) {
-      this.levelEl.textContent = getLevelById(state.selectedLevelId).name;
+      this.levelEl.textContent = `${level.code} · ${level.name}`;
     }
 
     if (this.scoreEl) {
@@ -76,19 +103,23 @@ export class HUD {
       this.bestEl.textContent = String(state.bestScore ?? 0);
     }
 
+    if (this.timerEl) {
+      this.timerEl.textContent = formatTime(state.elapsedTime ?? 0);
+      this.timerEl.classList.toggle('hud-value--complete', isComplete);
+    }
+
     if (this.goalsEl) {
-      const total = state.goalZones?.length ?? 0;
-      const placed = state.goalsPlaced ?? 0;
       this.goalsEl.textContent = `${placed} / ${total}`;
-      this.goalsEl.classList.toggle('hud-value--complete', total > 0 && placed === total);
+      this.goalsEl.classList.toggle('hud-value--complete', isComplete);
     }
 
-    if (this.targetsEl) {
-      this.targetsEl.textContent = String(state.targets?.length ?? 0);
+    if (this.progressTrackEl) {
+      this.progressTrackEl.setAttribute('aria-valuenow', String(pct));
     }
 
-    if (this.entitiesEl) {
-      this.entitiesEl.textContent = String(state.entities.length);
+    if (this.progressFillEl) {
+      this.progressFillEl.style.width = `${pct}%`;
+      this.progressFillEl.classList.toggle('is-complete', isComplete);
     }
 
     if (this.collisionsEl) {

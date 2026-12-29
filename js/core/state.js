@@ -23,6 +23,8 @@ import { loadSettings } from './settings.js';
  *   score: number,
  *   bestScore: number,
  *   combo: number,
+ *   elapsedTime: number,
+ *   roundComplete: boolean,
  *   collisionCount: number,
  *   fps: number,
  * }}
@@ -41,6 +43,8 @@ export function createInitialState(overrides = {}) {
     score: 0,
     bestScore: overrides.bestScore ?? 0,
     combo: 1,
+    elapsedTime: 0,
+    roundComplete: false,
     collisionCount: 0,
     fps: 0,
   };
