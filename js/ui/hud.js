@@ -18,6 +18,9 @@ export class HUD {
     this.btnReset = document.getElementById('btn-reset');
     this.btnMenu = document.getElementById('btn-menu');
     this.levelEl = document.getElementById('hud-level');
+    this.scoreEl = document.getElementById('hud-score');
+    this.comboEl = document.getElementById('hud-combo');
+    this.bestEl = document.getElementById('hud-best');
     this.goalsEl = document.getElementById('hud-goals');
     this.targetsEl = document.getElementById('hud-targets');
     this.entitiesEl = document.getElementById('hud-entities');
@@ -57,6 +60,20 @@ export class HUD {
 
     if (this.levelEl) {
       this.levelEl.textContent = getLevelById(state.selectedLevelId).name;
+    }
+
+    if (this.scoreEl) {
+      this.scoreEl.textContent = String(state.score ?? 0);
+    }
+
+    if (this.comboEl) {
+      const combo = state.combo ?? 1;
+      this.comboEl.hidden = combo <= 1;
+      this.comboEl.textContent = `x${combo.toFixed(1)}`;
+    }
+
+    if (this.bestEl) {
+      this.bestEl.textContent = String(state.bestScore ?? 0);
     }
 
     if (this.goalsEl) {

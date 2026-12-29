@@ -94,6 +94,20 @@
   color: var(--color-status-running);
 }
 
+.hud-combo {
+  padding: 0.1rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f172a;
+  background-color: #fde047;
+  border-radius: var(--radius-pill);
+}
+
+.hud-combo[hidden] {
+  display: none;
+}
+
 .footer-hint {
   font-size: var(--text-sm);
   color: var(--color-text-muted);

@@ -8,6 +8,7 @@ import { loadSettings } from './settings.js';
  *   screen?: string,
  *   selectedLevelId?: string,
  *   settings?: import('./settings.js').ArenaSettings,
+ *   bestScore?: number,
  * }=} overrides
  * @returns {{
  *   screen: string,
@@ -19,6 +20,9 @@ import { loadSettings } from './settings.js';
  *   targets: Array<import('../entities/target.js').Target>,
  *   goalZones: Array<import('../entities/goalZone.js').GoalZone>,
  *   goalsPlaced: number,
+ *   score: number,
+ *   bestScore: number,
+ *   combo: number,
  *   collisionCount: number,
  *   fps: number,
  * }}
@@ -34,6 +38,9 @@ export function createInitialState(overrides = {}) {
     targets: [],
     goalZones: [],
     goalsPlaced: 0,
+    score: 0,
+    bestScore: overrides.bestScore ?? 0,
+    combo: 1,
     collisionCount: 0,
     fps: 0,
   };

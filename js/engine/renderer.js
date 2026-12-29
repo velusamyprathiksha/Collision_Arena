@@ -37,6 +37,7 @@ export class Renderer {
    *   time?: number,
    *   wallFlashes?: { top: number, right: number, bottom: number, left: number },
    *   impactRings?: Array<{ x: number, y: number, radius: number, maxRadius: number, alpha: number, color: string }>,
+   *   scorePopups?: Array<{ x: number, y: number, text: string, subtext?: string, alpha: number, color: string }>,
    * }=} extras
    */
   render(state, extras = {}) {
@@ -50,6 +51,7 @@ export class Renderer {
     const ambientNodes = extras.ambientNodes ?? [];
     const time = extras.time ?? 0;
     const impactRings = extras.impactRings ?? [];
+    const scorePopups = extras.scorePopups ?? [];
     const wallFlashes = extras.wallFlashes ?? {
       top: 0,
       right: 0,
@@ -95,6 +97,9 @@ export class Renderer {
     if (!reducedEffects && impactRings.length > 0) {
       this._drawImpactRings(ctx, impactRings);
     }
+    if (scorePopups.length > 0) {
+      this._drawScorePopups(ctx, scorePopups, reducedEffects);
+    }
 
     const allGoalsLocked =
       state.goalZones?.length > 0 && state.goalsPlaced === state.goalZones.length;
@@ -102,7 +107,7 @@ export class Renderer {
     if (state.entities.length === 0 || state.status !== GAME_STATUS.RUNNING) {
       this._drawOverlay(ctx, bounds, state, level);
     } else if (allGoalsLocked) {
-      this._drawAllGoalsBanner(ctx, bounds, level);
+      this._drawAllGoalsBanner(ctx, bounds, level, state);
     }
 
     ctx.restore();
@@ -428,18 +433,18 @@ export class Renderer {
     }
   }
 
-  _drawAllGoalsBanner(ctx, bounds, level) {
-    const pillW = Math.min(bounds.width - 48, 300);
-    const pillH = 44;
+  _drawAllGoalsBanner(ctx, bounds, level, state) {
+    const pillW = Math.min(bounds.width - 48, 390);
+    const pillH = 54;
     const pillX = bounds.centerX - pillW / 2;
     const pillY = bounds.top + 14;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 11, 22, 0.84)';
-    ctx.strokeStyle = hexToRgba('#22c55e', 0.72);
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.86)';
+    ctx.strokeStyle = hexToRgba('#22c55e', 0.78);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 22);
+    ctx.roundRect(pillX, pillY, pillW, pillH, 12);
     ctx.fill();
     ctx.stroke();
 
@@ -448,9 +453,16 @@ export class Renderer {
     ctx.fillStyle = '#4ade80';
     ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.fillText(
-      `ALL ${level.code} ZONES SECURED · PRESS R TO RESET`,
+      `ALL ${level.code} ZONES SECURED`,
       bounds.centerX,
-      pillY + pillH / 2
+      pillY + 19
+    );
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(
+      `SCORE ${state.score} · BEST ${state.bestScore} · PRESS R TO RESET`,
+      bounds.centerX,
+      pillY + 37
     );
     ctx.restore();
   }
@@ -795,6 +807,33 @@ export class Renderer {
       ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  _drawScorePopups(ctx, popups, reducedEffects) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (const popup of popups) {
+      const alpha = Math.max(0, Math.min(1, popup.alpha));
+      if (!reducedEffects) {
+        ctx.shadowColor = popup.color;
+        ctx.shadowBlur = 10;
+      }
+
+      ctx.fillStyle = hexToRgba(popup.color, alpha);
+      ctx.font = '800 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillText(popup.text, popup.x, popup.y);
+
+      if (popup.subtext) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = `rgba(254, 249, 195, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillText(popup.subtext, popup.x, popup.y + 15);
+      }
+    }
+
     ctx.restore();
   }
 

@@ -1,6 +1,7 @@
 import { APP_SCREEN, ARENA_CONFIG, GAME_STATUS } from './core/config.js';
 import { GameLoop } from './core/gameLoop.js';
 import { getLevelById } from './core/levels.js';
+import { ScoringSystem } from './core/scoring.js';
 import { saveSettings } from './core/settings.js';
 import { createInitialState } from './core/state.js';
 import { Arena } from './engine/arena.js';
@@ -59,13 +60,15 @@ function initApp() {
     );
   }
 
-  let state = createInitialState();
+  const scoring = new ScoringSystem();
+  let state = createInitialState({ bestScore: scoring.bestScore });
   const physics = new PhysicsWorld();
   let ambientNodes = [];
   let ambientRafId = null;
   let lastAmbientTime = 0;
   let arenaTime = 0;
   let impactRings = [];
+  let scorePopups = [];
   const wallFlashes = { top: 0, right: 0, bottom: 0, left: 0 };
 
   const resetEffectsState = () => {
@@ -74,7 +77,20 @@ function initApp() {
     wallFlashes.bottom = 0;
     wallFlashes.left = 0;
     impactRings = [];
+    scorePopups = [];
     physics.reset();
+  };
+
+  const spawnScorePopup = (x, y, text, color, subtext = '') => {
+    if (scorePopups.length >= 16) scorePopups.shift();
+    scorePopups.push({
+      x,
+      y,
+      text,
+      subtext,
+      color,
+      alpha: 1,
+    });
   };
 
   const spawnImpactRing = (x, y, impactSpeed, color) => {
@@ -144,6 +160,7 @@ function initApp() {
       time: arenaTime,
       wallFlashes,
       impactRings,
+      scorePopups,
     });
   };
 
@@ -221,6 +238,24 @@ function initApp() {
         }
       }
 
+      // Animate & expire floating score popups.
+      for (let i = scorePopups.length - 1; i >= 0; i -= 1) {
+        const popup = scorePopups[i];
+        popup.y -= dt * 36;
+        popup.alpha -= dt * 0.9;
+        if (popup.alpha <= 0.02) {
+          scorePopups.splice(i, 1);
+        }
+      }
+
+      const prevCombo = state.combo;
+      scoring.update(dt);
+      let hudDirty = false;
+      if (scoring.combo !== prevCombo) {
+        state.combo = scoring.combo;
+        hudDirty = true;
+      }
+
       const level = getLevelById(state.selectedLevelId);
       if (state.player) {
         const moveDir = input.getMovementVector();
@@ -257,10 +292,9 @@ function initApp() {
       }
 
       const goalResult = updateGoalZones(state.goalZones, state.targets, dt);
-      let hudDirty = collisions > 0;
-
       if (collisions > 0) {
         state.collisionCount += collisions;
+        hudDirty = true;
       }
 
       if (goalResult.lockedCount !== state.goalsPlaced) {
@@ -268,9 +302,36 @@ function initApp() {
         hudDirty = true;
       }
 
-      for (const { zone } of goalResult.justLocked) {
+      for (const { zone, target } of goalResult.justLocked) {
         spawnImpactRing(zone.x, zone.y, 280, '#fef9c3');
         spawnImpactRing(zone.x, zone.y, 200, zone.color);
+
+        const award = scoring.awardZoneLock(zone, target, state.selectedLevelId);
+        if (award) {
+          state.score = scoring.score;
+          state.bestScore = scoring.bestScore;
+          state.combo = scoring.combo;
+          const subtext = award.combo > 1 ? `COMBO x${award.combo.toFixed(1)}` : '';
+          spawnScorePopup(zone.x, zone.y - zone.radius - 10, `+${award.points}`, zone.color, subtext);
+          hudDirty = true;
+        }
+      }
+
+      if (goalResult.allLocked) {
+        const bonus = scoring.awardSectorBonus(state.selectedLevelId);
+        if (bonus) {
+          state.score = scoring.score;
+          state.bestScore = scoring.bestScore;
+          const bounds = arena.getBounds();
+          spawnScorePopup(
+            bounds.centerX,
+            bounds.centerY - 24,
+            `+${bonus.points}`,
+            '#4ade80',
+            'SECTOR BONUS'
+          );
+          hudDirty = true;
+        }
       }
 
       if (hudDirty) {
@@ -288,9 +349,13 @@ function initApp() {
     stopAmbientLoop();
     resetEffectsState();
     resetEntityIds();
+    scoring.resetRound();
     arenaTime = 0;
     state.screen = APP_SCREEN.ARENA;
     state.status = GAME_STATUS.RUNNING;
+    state.score = 0;
+    state.bestScore = scoring.bestScore;
+    state.combo = 1;
     state.collisionCount = 0;
     appRoot.classList.remove('is-menu-open');
     menu.close();
@@ -340,11 +405,13 @@ function initApp() {
     loop.stop();
     resetEntityIds();
     resetEffectsState();
+    scoring.resetRound();
     arenaTime = 0;
     state = createInitialState({
       screen: APP_SCREEN.ARENA,
       selectedLevelId: state.selectedLevelId,
       settings: state.settings,
+      bestScore: scoring.bestScore,
     });
     populateArena();
     hud.update(state);
